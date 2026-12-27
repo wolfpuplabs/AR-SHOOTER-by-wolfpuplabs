@@ -2310,9 +2310,9 @@ function endRound(){
    optional: if three.js or a .glb is missing the game runs exactly as before,
    so the HTML still works as a single standalone file. */
 const VM_CFG = {
-  rifle : { file:'rifle.glb',  len:0.62, z:-0.55, hip:[1.18,-0.88], ads:[0.18,-0.38], yaw:-0.07, pitch:0.03,
+  rifle : { file:'rifle.glb',  lenK:7.2, z:-0.60, hip:[0.92,-1.80], ads:[0.14,-1.05], yaw:-0.09, pitch:0.05,
             clips:{ fire:['Fire',7.52,7.84], reload:['Reload',0.08,2.90], draw:['Draw',8.98,9.72] } },
-  pistol: { file:'pistol.glb', len:2.20, z:-0.48, hip:[1.15,-1.05], ads:[0.30,-0.48], yaw:-0.09, pitch:0.04,
+  pistol: { file:'pistol.glb', lenK:6.0, z:-0.40, hip:[0.70,-0.55], ads:[0.14,-0.34], yaw:-0.11, pitch:0.02, anchor:'hand',
             clips:{ fire:['Hands|Shot',0,0.28], reload:['Hands|Reloat_t',0,1.67], draw:['Hands|Inspect',0,1.15] } }
 };
 const VM = {
@@ -2492,8 +2492,14 @@ async function vmInit(){
         // Anchor the butt of the rig on the origin and let it run away from the
         // camera. Anchoring on the hands instead swings the forearm across frame.
         if(m2){
-          const rearZ = m2.ctr.z + m2.len*0.5;
-          aim.position.set(-m2.ctr.x, -m2.ctr.y, -rearZ);
+          if(cfg.anchor === 'hand'){
+            // rigs that are mostly forearm (the pistol pack) must hang off the
+            // hand, or the gun ends up metres away at the end of the arms
+            aim.position.set(-m2.hand.x, -m2.hand.y, -m2.hand.z);
+          } else {
+            const rearZ = m2.ctr.z + m2.len*0.5;
+            aim.position.set(-m2.ctr.x, -m2.ctr.y, -rearZ);
+          }
         }
       }
       probe.stopAllAction(); probe.uncacheRoot(root);
@@ -2518,8 +2524,9 @@ function vmResize(){
   const w=VW(), h=VH();
   VM.rn.setSize(w, h, false);
   VM.cam.aspect = w/h;
-  // keep the gun in frame on wide/short screens by widening the fov a little
-  VM.cam.fov = h>w ? 52 : 46;
+  // fixed fov: changing it per orientation rescales the whole rig, which made
+  // the weapon sit differently in portrait and landscape
+  VM.cam.fov = 50;
   VM.cam.updateProjectionMatrix();
 }
 
@@ -2585,7 +2592,7 @@ function vmFrame(dt){
   const z = cfg.z + VM.kick.p*0.55;
   const hH = Math.abs(z) * Math.tan(VM.cam.fov*Math.PI/360);
   const hW = hH * VM.cam.aspect;
-  const L  = cfg.len * (1 - VM.ads*0.05);
+  const L  = hH * cfg.lenK * (1 - VM.ads*0.05);
   VM.cur.root.scale.setScalar(L);
   VM.flash.position.copy(VM.cur.muzzle).multiplyScalar(L);
   VM.light.position.copy(VM.flash.position);
