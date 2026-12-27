@@ -214,8 +214,8 @@ input:focus{border-color:var(--peri);outline:none}
 .hud{position:absolute;inset:0;pointer-events:none;
   --hpadX:clamp(10px,2.4vw,26px); --hpadY:clamp(10px,2.2vh,22px)}
 .anchor{position:absolute;pointer-events:auto;display:flex;flex-direction:column;gap:8px}
-.anchor.tl{top:calc(var(--hpadY) + env(safe-area-inset-top,0px));left:var(--hpadX);align-items:flex-start}
-.anchor.tc{top:calc(var(--hpadY) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);align-items:center}
+.anchor.tl{top:calc(var(--hpadY) + env(safe-area-inset-top,0px));left:var(--hpadX);align-items:flex-start;z-index:5}
+.anchor.tc{top:calc(var(--hpadY) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);align-items:center;gap:3px;pointer-events:none}
 .anchor.tr{top:calc(var(--hpadY) + env(safe-area-inset-top,0px));right:var(--hpadX);align-items:flex-end;max-width:36vw}
 .anchor.bl{bottom:calc(var(--hpadY) + var(--pad));left:var(--hpadX);align-items:flex-start;
   max-width:min(260px,62vw)}
@@ -242,6 +242,7 @@ input:focus{border-color:var(--peri);outline:none}
   border:1px solid rgba(63,224,255,.5);background:rgba(6,12,20,.72);display:grid;place-items:center;
   font-family:'Martian Mono',monospace;font-weight:800;font-size:clamp(.85rem,2.8vmin,1.15rem);
   box-shadow:0 0 20px -8px var(--cy)}
+.orb b{line-height:1}
 .orb small{display:block;font-size:.42rem;letter-spacing:.2em;color:var(--dim);font-weight:400}
 
 /* left nameplates */
@@ -278,6 +279,16 @@ input:focus{border-color:var(--peri);outline:none}
 
 /* bottom corners */
 
+.vitals{display:flex;align-items:center;gap:12px;pointer-events:auto}
+.vcol{width:clamp(104px,20vmin,176px)} .vtop{display:flex;align-items:center;min-height:15px}
+.vitals .tag{font-size:.64rem;font-weight:700} .vitals .hpbar{height:8px}
+.vitals .big{min-width:2.1em;text-align:right;font-size:clamp(1.25rem,4.4vmin,1.9rem)}
+.menu{width:40px;height:40px;margin:-4px 0 -4px -6px;display:grid;align-content:center;justify-items:center;gap:5px;
+  border-right:1px solid rgba(63,224,255,.3)}
+.menu i{width:19px;height:2px;background:#cdf5ff}
+.wbody{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:3px}
+#wpIcon{width:clamp(58px,14vmin,112px);fill:none;stroke:#cfe3ea;stroke-width:1.7;stroke-linejoin:round}
+#wpIcon path{display:none} #wpIcon[data-w="rifle"] .g-rifle,#wpIcon[data-w="pistol"] .g-pistol{display:block}
 .vitals,.wpn{background:rgba(6,12,20,.6);border:1px solid rgba(63,224,255,.3);padding:7px 12px 9px;
   clip-path:polygon(11px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 11px);
   box-shadow:0 0 20px -10px var(--cy)}
@@ -299,28 +310,71 @@ input:focus{border-color:var(--peri);outline:none}
 @keyframes shield{50%{opacity:.4}}
 #protTag{font-family:'Martian Mono',monospace;color:var(--cy);letter-spacing:.16em;font-size:.5rem;
   border:1px solid rgba(63,224,255,.5);padding:1px 5px;margin-left:6px}
-.mag{display:flex;flex-flow:column-reverse wrap;gap:3px;margin-top:7px;
-  max-height:clamp(44px,11vmin,80px);align-content:flex-end;direction:rtl}
-.round{width:clamp(4px,1.1vmin,7px);height:clamp(8px,2vmin,12px);background:rgba(255,255,255,.13);
+.mag{display:flex;flex-flow:row nowrap;gap:2px;margin-top:7px;
+  justify-content:flex-start}
+.round{flex:1;min-width:2px;height:clamp(6px,1.5vmin,10px);background:rgba(255,255,255,.13);
   transition:background .16s,box-shadow .16s,opacity .16s}
 .round.live{background:var(--yl);box-shadow:0 0 8px -1px var(--yl)}
 .round.spent{opacity:.3}
 .reloading .round{animation:feedin .5s ease}
 @keyframes feedin{from{opacity:.1;transform:translateY(4px)}}
 
-/* scope ring around the crosshair */
-#scope{position:absolute;left:50%;top:50%;width:clamp(180px,32vmin,340px);height:clamp(180px,32vmin,340px);
-  transform:translate(-50%,-50%);pointer-events:none;opacity:.36;transition:opacity .2s,transform .2s}
+/* octagon sight frame: appears when you aim, corners go hot on a lock */
+#scope{position:absolute;left:50%;top:50%;width:34vh;width:34dvh;height:30vh;height:30dvh;max-width:62vw;
+  transform:translate(-50%,-50%) scale(1.35);pointer-events:none;opacity:0;
+  transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1)}
 #scope svg{width:100%;height:100%;overflow:visible}
-#scope .sr{fill:none;stroke:rgba(233,239,250,.55);stroke-width:1.4}
-#scope .sr.thin{stroke:rgba(63,224,255,.28);stroke-width:.8}
-#scope .ticks line{stroke:rgba(233,239,250,.5);stroke-width:1.6}
-#scope .ticks line.maj{stroke:var(--yl);stroke-width:2.6}
-#scope .wing{stroke:rgba(63,224,255,.35);stroke-width:1.2;fill:none}
-#scope .cap{stroke:var(--yl);stroke-width:2.4;fill:none;stroke-linecap:round}
-#scope.lock{opacity:.95;transform:translate(-50%,-50%) scale(.96)}
-#scope.lock .sr{stroke:rgba(255,46,99,.75)}
-#scope.lock .cap{stroke:var(--mg)}
+#scope path{fill:none;vector-effect:non-scaling-stroke}
+#scope .oct{stroke:var(--cy);stroke-width:4;filter:drop-shadow(0 0 5px rgba(63,224,255,.7))}
+#scope .red{stroke:var(--mg);stroke-width:3;opacity:.35;transition:opacity .12s}
+#scope.lock{opacity:.75;transform:translate(-50%,-50%) scale(1.12)}
+#scope.lock .red{opacity:1}
+.aim #scope{opacity:1;transform:translate(-50%,-50%)}
+.aim #ret .hair{opacity:0} .aim #ret .dot{fill:#FF3048;r:2.4px}
+
+/* thumb pads */
+.pad{--p:clamp(76px,19vmin,132px);width:var(--p);height:var(--p);border-radius:50%;position:relative;padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#d9f7ff;
+  background:radial-gradient(circle,rgba(20,70,90,.42),rgba(6,16,24,.5) 70%);
+  border:2px solid rgba(110,225,245,.85);
+  box-shadow:0 0 18px -4px var(--cy),inset 0 0 0 5px rgba(6,16,24,.35),inset 0 0 0 6px rgba(110,225,245,.35);
+  touch-action:none;transition:transform .08s,background .12s,border-color .12s}
+.pad svg{width:46%;height:46%;pointer-events:none}
+.pad svg *{fill:none;stroke:#a9ecfa;stroke-width:3;stroke-linecap:round}
+.pad svg .f{fill:#a9ecfa;stroke:none}
+.pad span{font-family:'Martian Mono',monospace;font-size:clamp(.5rem,1.7vmin,.72rem);letter-spacing:.12em;font-weight:700;pointer-events:none}
+.pad.sm{--p:clamp(56px,12.5vmin,84px);font-family:'Martian Mono',monospace;font-size:clamp(.44rem,1.3vmin,.6rem);
+  letter-spacing:.06em;font-weight:700;text-transform:uppercase;border-width:1px;opacity:.88;align-self:center}
+.pad:active,.pad.on{transform:scale(.94);background:radial-gradient(circle,rgba(63,224,255,.5),rgba(6,16,24,.5) 75%)}
+#btnShoot.on{border-color:#ff6a7c;background:radial-gradient(circle,rgba(255,60,90,.5),rgba(40,6,14,.5) 75%)}
+#btnAim[aria-pressed="true"]{background:radial-gradient(circle,rgba(63,224,255,.42),rgba(6,16,24,.45) 78%);
+  box-shadow:0 0 28px -2px var(--cy),inset 0 0 0 5px rgba(6,16,24,.35),inset 0 0 0 7px var(--cy)}
+
+/* drone callout */
+.dtag{position:absolute;left:0;top:0;width:0;height:0;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.dtag>*{position:absolute}
+.dtag .lead{right:calc(var(--r)*.6);bottom:calc(var(--r)*.6);width:26px;height:26px;
+  background:linear-gradient(to top right,transparent calc(50% - .8px),rgba(255,222,150,.95) 50%,transparent calc(50% + .8px));transform:scaleX(-1)}
+.dtag .dt{right:calc(var(--r)*.6 + 26px);bottom:calc(var(--r)*.6 + 25px);text-align:right;white-space:nowrap;
+  border-bottom:1.5px solid rgba(255,222,150,.95);padding:0 0 5px 4px;
+  font:700 clamp(.68rem,2vmin,.95rem)/1.15 "Azeret Mono",monospace;letter-spacing:.05em}
+.dtag .dt span{display:block;font-size:.82em}
+.dtag .dt em{display:flex;gap:3px;justify-content:flex-end;margin-top:4px}
+.dtag .dt u{width:13px;height:4px;background:#FFC23D} .dtag .dt u.x{background:rgba(255,255,255,.22)}
+.dtag.flip .lead{right:auto;left:calc(var(--r)*.6);transform:none}
+.dtag.flip .dt{right:auto;left:calc(var(--r)*.6 + 26px);text-align:left} .dtag.flip .dt em{justify-content:flex-start}
+.dtag .hex,.dtag .arr{display:none}
+.dtag.flat .hex{display:block;left:-28px;top:-32px;width:56px;height:64px;background:rgba(255,194,61,.75);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.dtag.off .lead,.dtag.off .hex{display:none}
+.dtag.off .dt,.dtag.off.flip .dt{border:0;left:0;right:auto;bottom:auto;top:20px;transform:translateX(-50%);text-align:center}
+.dtag.off .dt em{display:none}
+.dtag.off .arr{display:block;left:-14px;top:-14px;width:28px;height:28px;background:#FFC23D;transform:rotate(var(--a));
+  clip-path:polygon(100% 50%,18% 6%,40% 50%,18% 94%)}
+
+#clock{font-family:'Martian Mono',monospace;font-weight:700;font-size:clamp(.72rem,2.3vmin,1rem);letter-spacing:.04em;text-shadow:0 1px 6px #000}
+#compass{width:min(440px,44vw);height:34px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8));pointer-events:none}
+.feedbox:has(#feed:empty){display:none}
 
 /* top row: minimap · score · feed */
 .tscore{display:flex;align-items:center;gap:10px}
@@ -335,8 +389,8 @@ input:focus{border-color:var(--peri);outline:none}
 
 
 /* weapon selector, always on screen */
-.wsel{display:flex;gap:5px;justify-content:flex-end;margin-bottom:6px}
-.wchip{font-family:'Martian Mono',monospace;font-size:.5rem;letter-spacing:.12em;padding:5px 9px;
+.wsel{display:flex;gap:6px;justify-content:flex-end}
+.wchip{font-family:'Martian Mono',monospace;font-size:.5rem;letter-spacing:.12em;padding:9px 12px;
   border:1px solid rgba(63,224,255,.3);color:var(--dim);background:rgba(6,12,20,.6);
   transition:all .15s}
 .wchip[aria-pressed="true"]{border-color:var(--yl);color:var(--yl);
@@ -346,7 +400,7 @@ input:focus{border-color:var(--peri);outline:none}
 .hitmark{position:absolute;left:50%;top:50%;width:clamp(38px,10vmin,54px);height:clamp(38px,10vmin,54px);
   transform:translate(-50%,-50%) rotate(0deg);pointer-events:none;opacity:0}
 .hitmark svg{width:100%;height:100%}
-.hitmark path{stroke:#fff;stroke-width:3;stroke-linecap:round;fill:none;
+.hitmark path{stroke:#FF3048;stroke-width:3;stroke-linecap:round;fill:none;
   filter:drop-shadow(0 0 3px rgba(0,0,0,.9))}
 .hitmark.on{animation:hm .28s ease-out}
 .hitmark.kill path{stroke:var(--coral)}
@@ -431,15 +485,16 @@ input:focus{border-color:var(--peri);outline:none}
 }
 @media (orientation:landscape) and (min-width:700px){
   .hud{--hpadX:clamp(14px,2.6vw,34px);--hpadY:clamp(12px,2.6vh,26px)}
-  .anchor.tr{max-width:26vw}
+  .anchor.tr{max-width:32vw}
   .anchor.bc{width:min(420px,40vw)}
   .pills{width:min(280px,26vw)}
-  #scope{width:clamp(190px,28vmin,320px);height:clamp(190px,28vmin,320px)}
 }
 @media (max-height:520px){
   .trigger{--tw:clamp(58px,13vh,78px)}
   .hud{padding-top:8px}
-  #feed{display:none}
+  .feedbox{display:none}
+  #compass{height:28px}
+  .tscore .orb{width:38px;height:38px}
   #calbar{margin-top:6px}
   .preroll{bottom:calc(var(--tw,78px) + 18px);padding:11px 14px}
   .preroll b{font-size:.9rem;margin-bottom:2px}
@@ -447,6 +502,15 @@ input:focus{border-color:var(--peri);outline:none}
   .prerow{margin-top:9px}
   .pills{flex-direction:row;flex-wrap:wrap;max-width:calc(100vw - 90px)}
   .mini.icon{width:40px;height:40px}
+}
+@media (orientation:portrait) and (max-width:620px){
+  .anchor.tc{top:calc(var(--hpadY) + env(safe-area-inset-top,0px) + 84px)}
+  .anchor.tr{max-width:46vw} .anchor.tl{max-width:50vw}
+  .vitals{gap:7px;padding:7px 9px} .vcol{width:64px} .tbar{width:44px}
+  .menu{width:34px} .vitals .big{min-width:1.9em;font-size:1.1rem}
+  .wpn .big{font-size:1.25rem} #wpIcon{width:54px} .wbody{gap:7px}
+  .mode{display:none} #compass{width:78vw}
+  .anchor.bc{bottom:calc(var(--hpadY) + var(--pad) + 190px)}
 }
 @media (max-width:380px){
   .mini{font-size:.58rem;padding:9px 11px}
@@ -486,11 +550,8 @@ input:focus{border-color:var(--peri);outline:none}
     </svg>
   </div>
   <div id="scope"><svg viewBox="0 0 400 400">
-    <circle class="sr" cx="200" cy="200" r="150"/>
-    <circle class="sr thin" cx="200" cy="200" r="163"/>
-    <g class="ticks" id="scopeTicks"></g>
-    <path class="wing" d="M36 200h96M368 200h-96"/>
-    <path class="cap" d="M132 186v28M268 186v28"/>
+    <path class="oct" d="M150 26H118L26 118V282L118 374H150M250 26H282L374 118V282L282 374H250"/>
+    <path class="red" d="M20 92L92 20M308 20L380 92M20 308L92 380M308 380L380 308"/>
   </svg></div>
   <div id="lockName">—</div>
   <div id="gore"><canvas id="goreCv"></canvas></div>
@@ -502,46 +563,64 @@ input:focus{border-color:var(--peri);outline:none}
     <path d="M8 8l8 8M32 8l-8 8M8 32l8-8M32 32l-8-8"/></svg></div>
 
   <div class="hud">
-    <!-- TOP LEFT: minimap + squad -->
+    <!-- TOP LEFT: you (identity, health, menu) then rivals and minimap -->
     <div class="anchor tl">
-      <canvas id="radar" width="208" height="208" hidden></canvas>
-      <div class="plates" id="plates"></div>
-    </div>
-
-    <!-- TOP CENTRE: objective -->
-    <div class="anchor tc"><div class="tscore" id="score"></div></div>
-
-    <!-- TOP RIGHT: killfeed -->
-    <div class="anchor tr"><div class="feedbox"><div id="feed"></div></div></div>
-
-    <!-- BOTTOM LEFT: vitals -->
-    <div class="anchor bl">
-      <div class="vitals">
-        <div class="vtop"><span class="tag" id="meName">PLAYER</span><span id="protTag" hidden>IMMUNE</span></div>
-        <div class="vrow"><b class="big" id="hpTxt">100</b><span class="unit">HP</span></div>
-        <div class="hpbar"><i id="hpFill"></i></div>
+      <div class="vitals" id="vitals">
+        <button class="menu" id="btnMenu" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>
+        <b class="big" id="hpTxt">100</b>
+        <div class="vcol">
+          <div class="vtop"><span class="tag" id="meName">PLAYER</span><span id="protTag" hidden>IMMUNE</span></div>
+          <div class="hpbar"><i id="hpFill"></i></div>
+        </div>
       </div>
       <div class="pills" id="pills" hidden>
         <button class="mini" id="btnView">Overlay</button>
-        <button class="mini" id="btnReload">Reload</button>
         <button class="mini" id="btnDiag">Diagnostics</button>
         <button class="mini" id="btnLangGame">EN</button>
         <button class="mini" id="btnQuit">Quit</button>
       </div>
-      <button class="mini icon" id="btnMenu" aria-expanded="false">☰</button>
+      <div class="plates" id="plates"></div>
+      <canvas id="radar" width="208" height="208" hidden></canvas>
     </div>
 
-    <!-- BOTTOM RIGHT: weapon + ammo -->
-    <div class="anchor br">
+    <!-- TOP CENTRE: score, clock, heading -->
+    <div class="anchor tc">
+      <div class="tscore" id="score"></div>
+      <div id="clock">00:00</div>
+      <canvas id="compass"></canvas>
+    </div>
+
+    <!-- TOP RIGHT: weapon card, then killfeed -->
+    <div class="anchor tr">
+      <div class="wpn">
+        <div class="wrow"><span class="tag" id="wpName">AR-77</span><span class="mode" id="wpMode">AUTO</span></div>
+        <div class="wbody">
+          <svg id="wpIcon" data-w="rifle" viewBox="0 0 120 44" aria-hidden="true">
+            <path class="g-rifle" d="M2 15H22V12H27V15H52V10H78V14H92L96 12H117V25H108L100 20H88L84 34H76L79 23H70L67 39H57L60 22H40V20H22V18H2Z"/>
+            <path class="g-pistol" d="M26 8H92V20H86L94 40H76L70 26H56L52 20H26Z"/>
+          </svg>
+          <div class="vrow"><b class="big" id="ammo">30</b><span class="unit" id="magMax">/30</span></div>
+        </div>
+        <div class="mag" id="mag"></div>
+      </div>
       <div class="wsel">
         <button class="wchip" data-w="rifle" aria-pressed="true">AR-77</button>
         <button class="wchip" data-w="pistol" aria-pressed="false">SD-9</button>
       </div>
-      <div class="wpn">
-        <div class="wrow"><span class="tag" id="wpName">AR-77</span><span class="mode" id="wpMode">AUTO</span></div>
-        <div class="vrow"><b class="big" id="ammo">30</b><span class="unit" id="magMax">/30</span></div>
-        <div class="mag" id="mag"></div>
-      </div>
+      <div class="feedbox"><div id="feed"></div></div>
+    </div>
+
+    <!-- THUMBS: aim left, reload + shoot right -->
+    <div class="anchor bl">
+      <button class="pad" id="btnAim" aria-pressed="false">
+        <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="17"/><circle cx="32" cy="32" r="9"/><path d="M32 6V24M32 40V58M6 32H24M40 32H58"/><circle class="f" cx="32" cy="32" r="2.4"/></svg>
+        <span data-i18n="aim">AIM</span></button>
+    </div>
+    <div class="anchor br">
+      <button class="pad sm" id="btnReload">Reload</button>
+      <button class="pad" id="btnShoot">
+        <svg viewBox="0 0 64 64"><path class="f" d="M12 9C21 11 28 17 32 24L46 45L38 51L23 31C17 26 13 18 12 9Z"/><path d="M48 47L41 53M40 12L44 22M50 20L46 28M12 38L22 42M16 50L26 48"/></svg>
+        <span data-i18n="shoot">SHOOT</span></button>
     </div>
 
     <!-- CENTRE STACK -->
@@ -613,6 +692,7 @@ input:focus{border-color:var(--peri);outline:none}
     <button class="btn" id="btnSolo" hidden><span data-i18n="startSolo">Mulai latihan</span> <span class="k">SOLO</span></button>
 
     <p class="note" data-i18n="httpsNote">…</p>
+    <p class="note" style="opacity:.6;font-size:.68rem">3D: “M4 – FPS Weapon Animations Pack” BarcodeGames · “Pistol 43 Tactical” Vlasov Daniil · “Drone B” Alastoir De Faruh — Sketchfab, CC BY 4.0</p>
   </div></div>
 </section>
 
@@ -821,7 +901,7 @@ const I18N={
   calTitle:'Calibrate first', calHint:'Aim at each opponent and tap their name to sample the colour they are wearing.',
   calHintSolo:'Get ready.', ready:'Ready', startNow:'Start now', readyN:'{0}/{1} ready',
   stDone:'sampled', stTap:'tap to sample', stAim:'aim at them', stRemaining:'{0} left', skip:'Skip',
-  tagsShort:'TAGS', fireHint:'Tap anywhere to fire', wAuto:'AUTO / BURST', wSingle:'SINGLE', weapon:'Weapon',
+  tagsShort:'TAGS', fireHint:'Tap anywhere to fire', aim:'AIM', shoot:'SHOOT', wAuto:'AUTO / BURST', wSingle:'SINGLE', weapon:'Weapon',
   waitReady:'Waiting for the others…', go:'GO',
   bTagged:'DOWN', bHead:'HEADSHOT', bTag:'TAG', bActive:'BACK IN', bShield:'immune {0}s',
   bStartBand:'aim at their tape', bStartBody:'aim at the person', bStartField:'face your opponent',
@@ -876,7 +956,7 @@ const I18N={
   calTitle:'Kalibrasi dulu', calHint:'Bidik tiap lawan, lalu tap namanya untuk menyampel warna yang dia pakai.',
   calHintSolo:'Bersiap.', ready:'Siap', startNow:'Mulai sekarang', readyN:'{0}/{1} siap',
   stDone:'tersampel', stTap:'tap untuk sampel', stAim:'bidik dulu', stRemaining:'sisa {0}', skip:'Lewati',
-  tagsShort:'TAG', fireHint:'Tap di mana saja untuk menembak', wAuto:'AUTO / BURST', wSingle:'TUNGGAL', weapon:'Senjata',
+  tagsShort:'TAG', fireHint:'Tap di mana saja untuk menembak', aim:'BIDIK', shoot:'TEMBAK', wAuto:'AUTO / BURST', wSingle:'TUNGGAL', weapon:'Senjata',
   waitReady:'Menunggu yang lain…', go:'MULAI',
   bTagged:'TUMBANG', bHead:'HEADSHOT', bTag:'TAG', bActive:'AKTIF', bShield:'kebal {0} dtk',
   bStartBand:'bidik pitanya', bStartBody:'bidik orangnya', bStartField:'hadapkan HP ke lawan',
@@ -1143,16 +1223,37 @@ function paintScore(){
   const sc=$('#score');
   if(sc) sc.innerHTML =
     `<div class="tbar"><i style="background:var(--cy);transform:scaleX(${Math.min(1,mine/top)})"></i></div>
-     <div class="orb">${mine}<small>${T('tagsShort')}</small></div>
+     <div class="orb"><b>${mine}</b><small>${T('tagsShort')}</small></div>
      <div class="tbar r"><i style="background:var(--mg);transform:scaleX(${Math.min(1,best/top)})"></i></div>`;
 
   const pl=$('#plates');
-  if(pl) pl.innerHTML = [me, ...foes].map(p=>{
+  if(pl) pl.innerHTML = foes.map(p=>{
     const isMe=p.id===me.id, hp=Math.max(0, p.hp==null?CFG.hp:p.hp);
     return `<div class="plate2 ${isMe?'me':'foe'} ${p.alive===false?'down':''}">
       <div class="n">${p.name}${isMe?'':'  '+(p.kills||0)}</div>
       <div class="b"><i style="width:${hp}%"></i></div></div>`;
   }).join('');
+}
+/* Heading strip under the score: 0 is where you faced when the round began. */
+const cmp=$('#compass'), cctx=cmp && cmp.getContext('2d'); let cmpT=0;
+function paintCompass(t){
+  if(!cctx || t-cmpT<50) return; cmpT=t;
+  const s=S.liveT?Math.max(0,(now()-S.liveT)/1000|0):0, clk=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  const ck=$('#clock'); if(ck.textContent!==clk) ck.textContent=clk;
+  const dpr=Math.min(2,devicePixelRatio||1), w=cmp.clientWidth, h=cmp.clientHeight; if(!w) return;
+  if(cmp.width!==Math.round(w*dpr)){ cmp.width=Math.round(w*dpr); cmp.height=Math.round(h*dpr); }
+  cctx.setTransform(dpr,0,0,dpr,0,0); cctx.clearRect(0,0,w,h);
+  const yaw=VM.yaw||0, head=S.mode==='field'?S.heading:-(yaw-(VM.yaw0||0))*180/Math.PI, px=w/150;
+  cctx.textAlign='center'; cctx.font='600 9px "Martian Mono",monospace';
+  for(let a=Math.ceil((head-75)/5)*5;a<=head+75;a+=5){
+    const x=w/2+(a-head)*px, k=1-Math.pow(Math.abs(a-head)/75,2), maj=a%30===0;
+    cctx.globalAlpha=k*(maj?1:.6); cctx.fillStyle='#fff'; cctx.fillRect(x-.5,4,1,maj?11:6);
+    if(maj) cctx.fillText(String(((a%360)+360)%360),x,h-3);
+  }
+  if(S.drone && S.drone.cy!=null){ const dv=S.drone.v, off=Math.atan2(dv.x,-dv.z)*180/Math.PI, x=w/2+Math.max(-72,Math.min(72,off))*px;
+    cctx.globalAlpha=1; cctx.strokeStyle='#FFC23D'; cctx.lineWidth=1.6; cctx.beginPath();
+    cctx.moveTo(x,1); cctx.lineTo(x+5,6); cctx.lineTo(x,11); cctx.lineTo(x-5,6); cctx.closePath(); cctx.stroke(); }
+  cctx.globalAlpha=1; cctx.fillStyle='#fff'; cctx.beginPath(); cctx.moveTo(w/2-4,0); cctx.lineTo(w/2+4,0); cctx.lineTo(w/2,5); cctx.fill();
 }
 let feedLines=[];
 function feed(html){ feedLines.unshift(html); feedLines=feedLines.slice(0,4); $('#feed').innerHTML=feedLines.join('<br>'); }
@@ -1655,14 +1756,16 @@ function fxUnit(){ return Math.min(VW(), VH())/100; }
    white-hot centre, amber halo — so the beam is gold regardless of team colour. */
 const BEAM={ core:'rgba(255,255,255,.97)', mid:'#FFF09B', glow:'#FFAE28' };
 function addTracer(x,y,col,hit){
-  const u=fxUnit();
-  const bolt={ k:'beam', t:now(), col:BEAM.glow, hit, x, y,
+  const u=fxUnit(), d3=hit && S.lock && S.lock.drone && S.drone && S.drone.v ? S.drone : null;
+  if(d3){ x=d3.x; y=d3.y; }
+  const solid=vmBolt(x, y, d3);
+  const bolt={ k:'beam', t:now(), col:BEAM.glow, hit, x, y, solid,
                fig: hit && S.lock ? S.lock.fig : null,
                bio: !!(hit && S.lock && S.lock.id && !S.lock.drone),
                head: !!(hit && S.lock && S.lock.head),
                ox:VW()/2 + (Math.random()*4-2)*u*0.3, oy:VH() + u*3 };
   S.fx.push(bolt);
-  S.fx.push({ k:'mz', t:now(), col:BEAM.mid, x:VW()/2, y:VH() - u*1.5 });
+  if(!solid) S.fx.push({ k:'mz', t:now(), col:BEAM.mid, x:VW()/2, y:VH() - u*1.5 });
   return bolt;
 }
 const fxcv=document.createElement('canvas'), fxc=fxcv.getContext('2d');
@@ -1732,6 +1835,7 @@ function drawFX(pass){
     if(f.k==='beam'){
       const life=200; if(age>life){ S.fx.splice(i,1); continue; }
       const k=Math.pow(1-age/life, 1.5);
+      if(!f.solid){
       const gl=f.glow||BEAM.glow, md=f.mid||BEAM.mid;
       const g=octx.createLinearGradient(f.ox,f.oy,f.x,f.y);
       g.addColorStop(0,'rgba(255,174,40,0)');
@@ -1744,8 +1848,9 @@ function drawFX(pass){
       octx.beginPath(); octx.moveTo(f.ox,f.oy); octx.lineTo(f.x,f.y); octx.stroke();
       octx.globalAlpha=k*.97; octx.strokeStyle=BEAM.core; octx.lineWidth=u*(f.remote?0.3:0.4);
       octx.beginPath(); octx.moveTo(f.ox,f.oy); octx.lineTo(f.x,f.y); octx.stroke();
+      }
 
-      if(f.hit && !f.popped){ f.popped=true;
+      if(f.hit && !f.popped && (!f.solid || age>45)){ f.popped=true;
         if(f.bio) addBlood(f.x, f.y, f.fig, f.head);
         else addImpact(f.x, f.y, BEAM.mid, f.fig); }
       continue;
@@ -1940,21 +2045,30 @@ function maskAt(fg, nx, ny){
 
 /* ---------------- solo drone ---------------- */
 function spawnDrone(){
-  const el=document.createElement('div');
-  el.style.cssText='position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #FFC400;'+
-    'background:rgba(255,196,0,.14);display:grid;place-items:center;font:700 11px/1 "Azeret Mono",monospace;'+
-    'color:#FFC400;letter-spacing:.14em;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)';
-  el.textContent='DRONE';
+  if(!S.started || S.drone) return;
+  const el=document.createElement('div'); el.className='dtag flat'; el.style.transform='translate(-999px,0)';
+  el.innerHTML='<i class="hex"></i><i class="lead"></i><div class="dt"><b>DRONE</b><span></span><em><u></u><u></u><u></u></em></div><i class="arr"></i>';
   $('#fx').append(el);
   S.drone={el, t:Math.random()*100, hp:3, ax:.3+Math.random()*.3, ay:.15+Math.random()*.2};
 }
 function moveDrone(dt){
-  const d=S.drone; if(!d) return; d.t+=dt/1000;
-  const vb=view();
-  d.x = vb.w*(.5+.34*Math.sin(d.t*d.ax*2));
-  d.y = vb.h*(.45+.22*Math.sin(d.t*d.ay*3.1));
-  d.el.style.left=d.x+'px'; d.el.style.top=d.y+'px';
-  d.el.style.opacity = d.hp/3*.6+.4;
+  const d=S.drone, t=Math.min(.1,dt/1000);
+  if(VM.ready && vmLook(t)) VM.oriFresh=true;
+  if(!d) return; d.t+=t;
+  const w=VW(), h=VH(), solid=VM.ready && VM.dr && !VM.boom;
+  if(solid) vmDroneStep(d, t);
+  else { d.x=w*(.5+.34*Math.sin(d.t*d.ax*2)); d.y=h*(.45+.22*Math.sin(d.t*d.ay*3.1)); d.off=false; d.rad=32; }
+  const el=d.el, c=el.classList;
+  c.toggle('flat',!solid); c.toggle('off',!!d.off); c.toggle('flip', d.x < w*.34);
+  if(d.off){                                  // out of frame: point the way back
+    let ax=d.x-w/2, ay=d.y-h/2; if(d.behind){ ax=(d.v.x>=0?1:-1)*w; ay=0; }
+    const k=Math.min((w/2-64)/Math.max(1,Math.abs(ax)),(h/2-96)/Math.max(1,Math.abs(ay)));
+    el.style.transform=`translate(${(w/2+ax*k).toFixed(1)}px,${(h/2+ay*k).toFixed(1)}px)`;
+    el.style.setProperty('--a',Math.atan2(ay,ax).toFixed(3)+'rad');
+  } else el.style.transform=`translate(${d.x.toFixed(1)}px,${d.y.toFixed(1)}px)`;
+  el.style.setProperty('--r',(d.rad||32).toFixed(0)+'px');
+  const m=d.dist?'\u2022 '+d.dist.toFixed(1)+'m':''; if(d.lab!==m+d.hp){ d.lab=m+d.hp;
+    el.querySelector('span').textContent=m; el.querySelectorAll('u').forEach((u,i)=>u.classList.toggle('x',i>=d.hp)); }
 }
 
 /* ---------------- targeting + firing ---------------- */
@@ -1962,7 +2076,7 @@ function acquire(){
   const vb=view(), cx=vb.w/2, cy=vb.h/2;
   if(S.mode==='solo'){
     const d=S.drone;
-    if(d && Math.hypot(d.x-cx, d.y-cy) < CFG.lockPx) return {name:'DRONE', drone:true};
+    if(d && !d.off && Math.hypot(d.x-VW()/2, d.y-VH()/2) < Math.max(42,(d.rad||0)*1.15)) return {name:'DRONE', drone:true};
     return null;
   }
   if(S.mode==='band'){
@@ -2014,11 +2128,11 @@ function fire(){
   S.lastShot=now(); S.ammo--; if(S.burst>0) S.burst--; paintAmmo();
   if(!S.shotOnce){ S.shotOnce=true; const fh=$('#fireHint'); if(fh){ fh.style.opacity='0'; } }
   SFX.shot(); buzz(12); vmShoot();
-  $('#muzzle').classList.remove('on'); void $('#muzzle').offsetWidth; $('#muzzle').classList.add('on');
+  if(!VM.ready){ $('#muzzle').classList.remove('on'); void $('#muzzle').offsetWidth; $('#muzzle').classList.add('on'); }
   const r=$('#ret'); r.classList.add('fire');
   r.style.transform=`translate(-50%,calc(-50% + ${(fxUnit()*0.45).toFixed(1)}px)) scale(${S.lock?0.9:0.98})`;
   setTimeout(()=>{ r.classList.remove('fire'); r.style.transform=''; }, 90);
-  const sp=fxUnit()*W().spread*(S.lock?0.35:1);
+  const sp=fxUnit()*W().spread*(S.aim?0.15:S.lock?0.35:1);
   addTracer(VW()/2 + (Math.random()*2-1)*sp, VH()/2 + (Math.random()*2-1)*sp,
             myColor(), !!S.lock);
   if(S.mode!=='solo')
@@ -2027,9 +2141,11 @@ function fire(){
   const t=S.lock;
   if(!t) return;
   if(t.drone){
+    if(!S.drone) return;
     S.drone.hp--; SFX.hitmark(); hitMark(S.drone.hp<=0);
+    if(S.drone.hp>0) vmDroneHit(S.drone);
     if(S.drone.hp<=0){ S.me.kills++; paintScore(); banner(T('bDroneDown'),'+1');
-      S.drone.el.remove(); S.drone=null; setTimeout(spawnDrone,900); }
+      vmDroneBoom(S.drone); S.drone.el.remove(); S.drone=null; setTimeout(spawnDrone,1300); }
     return;
   }
   const dmg = t.head ? W().dmg*2 : W().dmg;
@@ -2054,7 +2170,7 @@ function takeHit(byId, dmg, head){
 }
 function down(byId, head){
   S.me.alive=false; S.me.hp=0; paintHP(); SFX.down(); buzz('down');
-  S.trig=false; S.burst=0;
+  S.trig=false; S.burst=0; setAim(false);
   $('#ar').classList.remove('hurt'); $('#ar').classList.add('dead');
   goreSpawn(26, true); goreSet(1, true);
   setTimeout(()=>{ if(!S.me.alive) goreSpawn(10, true); }, 700);
@@ -2107,7 +2223,7 @@ let last=0;
 function loop(t){
   S.raf=requestAnimationFrame(loop);
   const dt=t-last; last=t;
-  if(S.mode==='solo') moveDrone(dt);
+  moveDrone(dt); paintCompass(t);
   vmFrame(dt);
   goreFrame(dt);
   if(S.phase==='live'){
@@ -2120,7 +2236,7 @@ function loop(t){
     S.lock = S.me.alive ? acquire() : null;
     $('#ret').classList.toggle('lock', !!S.lock);
     $('#scope').classList.toggle('lock', !!S.lock);
-    $('#lockName').textContent = S.lock ? S.lock.name : '';
+    $('#lockName').textContent = S.lock && !S.lock.drone ? S.lock.name : '';
     if(S.mode==='body' && t-(AI.last||0)>110){ AI.last=t; runDetect(); }
     if(S.shieldUntil && now()>=S.shieldUntil){ S.shieldUntil=0; paintHP(); }
     if(S.mode==='band' || S.mode==='body') paintCal();
@@ -2209,7 +2325,7 @@ function beginCountdown(){
   const tick=()=>{
     if(n>0){ banner(String(n), '', false); tone(660,660,.08,'square',.14); n--; setTimeout(tick,700); }
     else{
-      S.phase='live'; S.counting=false;
+      S.phase='live'; S.counting=false; S.liveT=now();
       const fh2=$('#fireHint'); if(fh2 && !S.shotOnce) fh2.style.opacity='1';
       const sub={band:'bStartBand',body:'bStartBody',field:'bStartField',solo:'bStartSolo'}[S.mode];
       banner(T('go'), T(sub)); tone(880,1320,.22,'triangle',.18); paintCal();
@@ -2231,7 +2347,7 @@ async function startRound(){
   $('#btnView').hidden = S.mode!=='body';
   $('#btnView').textContent = T('view_'+S.overlay);
   $('#pills').hidden = true; $('#btnMenu').setAttribute('aria-expanded','false');
-  S.burst=0; paintHP(); paintAmmo(); paintWeapon(); paintScore(); $('#feed').innerHTML='';
+  S.burst=0; S.liveT=0; setAim(false); paintHP(); paintAmmo(); paintWeapon(); paintScore(); $('#feed').innerHTML='';
   show(''); $('#ar').classList.add('on');
   try{ await startCam(); }
   catch(e){ show('s-boot'); $('#ar').classList.remove('on');
@@ -2292,17 +2408,7 @@ function endRound(){
   }
 })();
 
-(function scopeTicks(){
-  const g=$('#scopeTicks'); if(!g) return;
-  let out='';
-  for(let i=0;i<72;i++){
-    const a=i/72*Math.PI*2, maj=i%6===0;
-    const r0=150, r1=150-(maj?11:6);
-    out+=`<line class="${maj?'maj':''}" x1="${200+Math.cos(a)*r0}" y1="${200+Math.sin(a)*r0}"
-           x2="${200+Math.cos(a)*r1}" y2="${200+Math.sin(a)*r1}"/>`;
-  }
-  g.innerHTML=out;
-})();
+
 
 
 /* ================= WEAPON VIEWMODEL (three.js) =================
@@ -2315,26 +2421,29 @@ function endRound(){
    weapon is seen from where the artist saw it. Points are in the pack's own
    space (+Z forward, -X to the player's right).
      sight  rear sight, the point the weapon pivots on
-     muzzle barrel tip, where the flash goes
-     hip    nudge from the authored hold: right/up/forward in metres
-     hipR   and pitch/yaw/roll in radians
+     muzzle barrel tip / port: ejection port
+     bone   the moving part both are pinned to, so they follow the recoil
+     hold   where the rear sight sits from the hip, seen from the eye (metres)
      ads    eye-to-rear-sight distance, metres
      adsR   levels the weapon when aimed (the pistol is held canted)
      unit   mesh/skeleton unit mismatch inside the pistol file: its Glock is
-            27.058x larger than the bones that carry it */
+            27.058x larger than the bones that carry it
+   There is deliberately no hip pitch or yaw: those are solved every frame so
+   the barrel always points at the crosshair. */
 const VM_FOV = 55;
 const VM_CFG = {
-  rifle : { file:'rifle.glb', eye:[0.0109,1.5393,-0.1006], sight:[-0.0568,1.5320,0.0560], muzzle:[-0.0568,1.4640,0.6320],
-            hip:[0.047,-0.004,0.100], hipR:[0.185,0,-0.12], ads:0.117, adsR:[0,0,0], flash:1.0,
+  rifle : { file:'rifle.glb', sight:[-0.0568,1.5320,0.0560], muzzle:[-0.0568,1.4640,0.6320], port:[-0.0850,1.4300,0.1600], bone:'Main_M4_D_0',
+            hold:[0.108,-0.040,-0.250], roll:-0.12, ads:0.117, adsR:[0,0,0], flash:0.50, shell:[0.0048,0.045],
             clips:{ fire:['Fire',7.52,7.84], reload:['Reload',0.08,2.90], draw:['Draw',8.98,9.72] } },
-  pistol: { file:'pistol.glb', eye:[0,0,0], sight:[-0.0730,-0.0135,0.1900], muzzle:[-0.0775,-0.0250,0.3150],
-            hip:[-0.0255,-0.005,-0.030], hipR:[0,0.115,-0.20], ads:0.157, adsR:[0,0,-0.285], flash:0.6, unit:['Object_101',27.058],
+  pistol: { file:'pistol.glb', sight:[-0.0730,-0.0135,0.1900], muzzle:[-0.0790,-0.0285,0.3145], port:[-0.0880,-0.0200,0.2250], bone:'Wpn_body_050',
+            hold:[0.062,-0.030,-0.175], roll:-0.20, ads:0.157, adsR:[0,0,-0.285], flash:0.21, shell:[0.0049,0.019], unit:['Object_101',27.058],
             clips:{ fire:['Hands|Shot',0,0.28], reload:['Hands|Reloat_t',0,1.67], draw:['Hands|Inspect',0,1.15] } }
 };
 const VM = {
   ready:false, loading:false, err:'', T:null, rn:null, sc:null, cam:null,
   rig:null, slot:{}, cur:null, mixer:null, act:{}, muzzle:null, flash:null, light:null,
-  kick:{p:0,r:0}, vel:{p:0,r:0}, sway:{x:0,y:0}, want:{x:0,y:0}, bob:0, ads:0, last:0, flashT:-1e4, shown:false
+  kick:{p:0,r:0}, vel:{p:0,r:0}, sway:{x:0,y:0}, slow:{x:0,y:0}, want:{x:0,y:0}, bob:0,
+  dr:null, boom:null, tex:{}, parts:[], bolts:[], shells:[], ads:0, last:0, flashT:-1e4, shown:false
 };
 
 /* Clips in these packs carry long dead air (the rifle's 8.3s "Fire" only moves
@@ -2409,24 +2518,9 @@ async function vmInit(){
     const rim = new T.DirectionalLight(0x7fc4ff, 0.65); rim.position.set(0.9, 0.1, -0.9); VM.sc.add(rim);
     const fill= new T.DirectionalLight(0xffffff, 0.3);  fill.position.set(0.2,-0.8, 0.5); VM.sc.add(fill);
 
-    // muzzle flash: additive card + a short-lived point light
-    const fc = document.createElement('canvas'); fc.width = fc.height = 128;
-    const fx = fc.getContext('2d'); fx.translate(64,64);
-    for(let i=0;i<9;i++){                       // uneven spikes, then a hot core
-      const len = 34+((i*37)%29), g = fx.createLinearGradient(0,0,len,0);
-      g.addColorStop(0,'rgba(255,225,150,.95)'); g.addColorStop(1,'rgba(255,120,20,0)');
-      fx.save(); fx.rotate(i*Math.PI*2/9 + (i%3)*0.14); fx.fillStyle = g;
-      fx.beginPath(); fx.moveTo(0,-7); fx.lineTo(len,0); fx.lineTo(0,7); fx.fill(); fx.restore();
-    }
-    const fr = fx.createRadialGradient(0,0,0,0,0,40);
-    fr.addColorStop(0,'rgba(255,255,235,1)'); fr.addColorStop(.35,'rgba(255,200,90,.75)'); fr.addColorStop(1,'rgba(255,110,10,0)');
-    fx.fillStyle = fr; fx.fillRect(-64,-64,128,128);
-    const ft = new T.CanvasTexture(fc); ft.colorSpace = T.SRGBColorSpace;
-    const fg = new T.PlaneGeometry(0.24, 0.24);
-    const fm = new T.MeshBasicMaterial({ map:ft, color:0xffffff, toneMapped:false, transparent:true, opacity:0,
-                                         blending:T.AdditiveBlending, depthWrite:false, depthTest:false });
-    VM.flash = new T.Mesh(fg, fm); VM.flash.renderOrder = 10; VM.rig.add(VM.flash);
-    VM.light = new T.PointLight(0xffc86a, 0, 1.6); VM.rig.add(VM.light);
+    vmFxInit(T);
+    VM.light = new T.PointLight(0xffb45a, 0, 1.6); VM.sc.add(VM.light);
+    vmLoadDrone(T, GLTFLoader);
 
     const loader = new GLTFLoader();
     for(const key2 of Object.keys(VM_CFG)){
@@ -2443,8 +2537,6 @@ async function vmInit(){
       const view = a => new T.Vector3(-a[0], a[1], -a[2]);
       body.position.copy(view(cfg.sight)).negate();
       const holder = new T.Group(); holder.add(body);
-      const rest = view(cfg.sight).sub(view(cfg.eye));       // sight as the eye sees it
-      const mz   = view(cfg.muzzle).sub(view(cfg.sight));
       root.traverse(o=>{
         if(!o.isMesh) return;
         o.frustumCulled = false;                             // skinned bounds are bind-pose
@@ -2473,9 +2565,15 @@ async function vmInit(){
       holder.updateMatrixWorld(true);
       clips.idle = poseClip(T, root, 'idle');   // the pose everything returns to
 
+      // pin muzzle and ejection port to the moving part, while it is at rest
+      const bone = root.getObjectByName(cfg.bone) || root;
+      const pin = a => bone.worldToLocal(view(a).sub(view(cfg.sight)));
+      const pins = { bone, muzzle:pin(cfg.muzzle), port:pin(cfg.port) };
+      const mz = view(cfg.muzzle).sub(view(cfg.sight));
+
       probe.stopAllAction(); probe.uncacheRoot(root);
       holder.updateMatrixWorld(true);
-      VM.slot[key2] = { root:holder, gltf:g, cfg, muzzle:mz, rest, clips };
+      VM.slot[key2] = { root:holder, gltf:g, cfg, muzzle:mz, pins, clips };
     }
     if(!Object.keys(VM.slot).length){ VM.loading=false; VM.err = VM.err||'no models'; return false; }
     VM.ready = true; VM.loading = false;
@@ -2534,10 +2632,8 @@ function vmShoot(){
   // the baked clip already carries most of the kick; keep the additive part small
   const hard = W().key==='pistol' ? 0.5 : 1;
   VM.vel.p += 1.00*hard; VM.vel.r += 1.70*hard;
-  VM.flash.material.opacity = 1;
-  VM.flashR = Math.random()*6.283;
-  VM.light.intensity = 0.25;
   VM.flashT = now();
+  vmMuzzleFx();
 }
 function vmReload(){
   if(!VM.ready) return;
@@ -2545,9 +2641,188 @@ function vmReload(){
   vmPlay('reload', a ? a.getClip().duration*1000/W().reloadMs : 1);
 }
 
+/* ----- 3D effects: everything leaves from the real muzzle ----- */
+const VM_AIM = 12;                          // metres out where barrel and sight meet
+function vmPin(name, out){ const p=VM.cur.pins; return p.bone.localToWorld(out.copy(p[name])); }
+function vmProject(v, out){                 // view space -> CSS pixels
+  const q = (out||VM.v3).copy(v).project(VM.cam);
+  return [ (q.x+1)/2*VW(), (1-q.y)/2*VH() ];
+}
+function vmBlobTex(T, size, paint){
+  const c=document.createElement('canvas'); c.width=c.height=size;
+  const x=c.getContext('2d'); x.translate(size/2,size/2);
+  const blob=(px,py,r,rgb,a)=>{ const g=x.createRadialGradient(px,py,0,px,py,r);
+    g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(1,`rgba(${rgb},0)`);
+    x.fillStyle=g; x.fillRect(px-r,py-r,r*2,r*2); };
+  paint(blob, x);
+  const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; return t;
+}
+function vmFxInit(T){
+  VM.v1=new T.Vector3(); VM.v2=new T.Vector3(); VM.v3=new T.Vector3(); VM.v4=new T.Vector3(); VM.e1=new T.Euler();
+  // cross-shaped fire: four diagonal tongues built from soft blobs, white core
+  VM.tex.flame=[0,1,2].map(n=>vmBlobTex(T,256,blob=>{
+    const R=(a,b)=>a+Math.random()*(b-a);
+    const tongues=[[-2.45,1],[-.70,1],[.72,.86],[2.42,.86],[-1.57,.52]];
+    for(const layer of [['255,92,8',.50,1],['255,158,38',.66,.66],['255,232,150',.85,.36]])
+      for(const [a0,l0] of tongues){
+        const a=a0+R(-.16,.16), L=118*l0*R(.78,1)*(.55+.45*layer[2]);
+        for(let i=0;i<20;i++){ const k=i/19, w=k*k*9;
+          blob(Math.cos(a)*L*k+R(-w,w), Math.sin(a)*L*k+R(-w,w), (22*(1-k)+6)*(.5+.6*layer[2]), layer[0], layer[1]*(1-k*.75)); }
+      }
+    blob(0,0,54,'255,214,120',.9); blob(0,0,34,'255,252,238',1);
+  }));
+  VM.tex.smoke=vmBlobTex(T,128,blob=>{ for(let i=0;i<26;i++){ const a=Math.random()*6.283,d=Math.random()*30;
+    blob(Math.cos(a)*d,Math.sin(a)*d,14+Math.random()*18,'205,208,214',.13); } });
+  VM.tex.spark=vmBlobTex(T,32,blob=>{ blob(0,0,16,'255,170,60',.9); blob(0,0,7,'255,250,225',1); });
+  VM.light=null;
+  // energy bolt: a hot core inside a gold sheath, both real geometry
+  const cyl=new T.CylinderGeometry(1,1,1,10,1,true); cyl.rotateX(Math.PI/2); cyl.translate(0,0,.5);
+  for(let i=0;i<8;i++){
+    const g=new T.Group();
+    for(const [rad,col,op] of [[.0115,0xff9a1e,.42],[.0065,0xffd257,.75],[.0030,0xffffff,1]]){
+      const me=new T.Mesh(cyl,new T.MeshBasicMaterial({color:col,transparent:true,opacity:op,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}));
+      me.scale.set(rad,rad,1); me.userData.op=op; me.frustumCulled=false; g.add(me);
+    }
+    g.visible=false; VM.sc.add(g); VM.bolts.push({g,t:-1e4,a:new T.Vector3(),b:new T.Vector3()});
+  }
+  const brass=new T.MeshStandardMaterial({color:0xd9a441,metalness:.6,roughness:.5,emissive:0x3a2406});
+  const sc=new T.CylinderGeometry(1,1,1,12);
+  for(let i=0;i<10;i++){ const me=new T.Mesh(sc,brass); me.visible=false; VM.sc.add(me);
+    VM.shells.push({me,t:-1e4,v:new T.Vector3(),w:new T.Vector3()}); }
+}
+function vmPuff(kind, pos, vel, s0, s1, life, op, grav){
+  if(VM.parts.length>90) return;
+  const T=VM.T, tex=kind==='flame'?VM.tex.flame[Math.random()*3|0]:VM.tex[kind];
+  const sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false,
+    opacity:op, blending:kind==='spark'?T.AdditiveBlending:T.NormalBlending, rotation:kind==='smoke'?Math.random()*6.283:0}));
+  sp.position.copy(pos); sp.scale.setScalar(s0); VM.sc.add(sp);
+  VM.parts.push({sp,vx:vel[0],vy:vel[1],vz:vel[2],s0,s1,life,op,grav:grav||0,age:0,kind});
+}
+function vmMuzzleFx(){
+  const m=vmPin('muzzle',VM.v2).clone(), cfg=VM.cur.cfg, R=()=>Math.random()*2-1, f=cfg.flash;
+  vmPuff('flame', m, [0,0,0], f*(.9+Math.random()*.25), f*1.15, .062, 1);
+  vmPuff('smoke', m, [R()*.05,.10,-.25], f*.35, f*1.5, .75, .34);
+  for(let i=0;i<4;i++) vmPuff('spark', m, [R()*1.3,.3+Math.random()*1.1,-1.2+R()], .012, .004, .34, 1, -3.2);
+  // brass, out of the port to the right and a little back towards the eye
+  const s=VM.shells.reduce((a,b)=>a.t<b.t?a:b); s.t=now();
+  vmPin('port', s.me.position); s.me.visible=true;
+  s.me.scale.set(cfg.shell[0],cfg.shell[1],cfg.shell[0]); s.me.rotation.set(R()*.4,0,1.35+R()*.3);
+  s.v.set(.95+Math.random()*.45,.62+Math.random()*.35,.10+R()*.14); s.w.set(R()*9,R()*7,9+Math.random()*9);
+}
+/* Fire a bolt from wherever the muzzle is right now to a screen point (or the
+   drone). Returns false when there is no 3D weapon, so the 2D beam takes over. */
+function vmBolt(x, y, drone){
+  if(!VM.ready || !VM.cur) return false;
+  const b=VM.bolts.reduce((a,c)=>a.t<c.t?a:c);
+  vmPin('muzzle', b.a);
+  if(drone) b.b.set(drone.v.x,drone.v.y,drone.v.z);
+  else{ const h=Math.tan(VM_FOV*Math.PI/360);
+    b.b.set((x/VW()*2-1)*h*VM.cam.aspect*VM_AIM, (1-y/VH()*2)*h*VM_AIM, -VM_AIM); }
+  b.t=now(); return true;
+}
+function vmFxFrame(t){
+  t=Math.min(.05,Math.max(0,t));
+  for(const b of VM.bolts){
+    const age=now()-b.t; b.g.visible = age>=0 && age<190; if(!b.g.visible) continue;
+    if(age<45) vmPin('muzzle', b.a);                 // stay glued while the gun kicks
+    const head=Math.min(1,.35+age/55), tail=Math.min(.98,Math.max(0,(age-50)/120)), k=1-Math.max(0,(age-90)/100);
+    const p=VM.v1.copy(b.a).lerp(b.b,tail), q=VM.v2.copy(b.a).lerp(b.b,head);
+    b.g.position.copy(p); b.g.lookAt(q); b.g.scale.set(1,1,Math.max(.001,p.distanceTo(q)));
+    b.g.children.forEach(c=>{ c.material.opacity=c.userData.op*k; });
+  }
+  for(const s of VM.shells){ if(!s.me.visible) continue;
+    s.v.y-=4.2*t; s.me.position.addScaledVector(s.v,t);
+    s.me.rotation.x+=s.w.x*t; s.me.rotation.y+=s.w.y*t; s.me.rotation.z+=s.w.z*t;
+    if(now()-s.t>1100) s.me.visible=false;
+  }
+  for(let i=VM.parts.length-1;i>=0;i--){ const f=VM.parts[i]; f.age+=t; const k=f.age/f.life;
+    if(k>=1){ VM.sc.remove(f.sp); f.sp.material.dispose(); VM.parts.splice(i,1); continue; }
+    f.vy+=f.grav*t; f.sp.position.x+=f.vx*t; f.sp.position.y+=f.vy*t; f.sp.position.z+=f.vz*t;
+    f.sp.scale.setScalar(f.s0+(f.s1-f.s0)*(1-(1-k)*(1-k)));
+    f.sp.material.opacity=f.op*(f.kind==='smoke'?(1-k)*Math.min(1,k*8):f.kind==='flame'?1-k*k:1-k);
+  }
+  let fa=1-(now()-VM.flashT)/70; if(!(fa>0)) fa=0;    // also catches NaN
+  VM.light.intensity=fa*0.30; if(fa>0) vmPin('muzzle',VM.light.position);
+}
+
+/* ----- the drone, as a real object in the room ----- */
+async function vmLoadDrone(T, GLTFLoader){
+  let g; try{ g=await new GLTFLoader().loadAsync('drone.glb'); }catch(e){ return; }   // flat marker stays
+  const spin=new T.Group(); spin.add(g.scene); spin.rotation.y=Math.PI;     // its nose is -Z
+  const root=new T.Group(); root.add(spin); root.scale.setScalar(.36); root.visible=false;
+  const parts=[];
+  g.scene.traverse(o=>{ if(!o.isMesh) return; o.frustumCulled=false;
+    o.material.metalness=.35; o.material.roughness=Math.max(.6,o.material.roughness); o.material.roughnessMap=null;
+    if(o.material.emissiveMap) o.material.emissiveIntensity=1.8;
+    o.geometry.computeBoundingBox(); const c=o.geometry.boundingBox.getCenter(new T.Vector3());
+    parts.push({o,home:o.position.clone(),rot:o.rotation.clone(),out:c.normalize()}); });
+  VM.sc.add(root); VM.dr={root,spin,parts};
+}
+/* Device attitude -> which way the camera looks. With it the drone keeps its
+   place in the room while you turn; without it the drone stays in view space. */
+const ORI={ on:false, e:null };
+addEventListener('deviceorientation', e=>{ if(e.alpha==null||e.beta==null||e.gamma==null) return; ORI.e=e; ORI.on=true; }, true);
+function askOri(){ try{ const D=window.DeviceOrientationEvent;
+  if(D && D.requestPermission) D.requestPermission().catch(()=>{}); }catch(e){} }
+function vmLook(t){
+  const T=VM.T; if(!VM.q){ VM.q=new T.Quaternion(); VM.qt=new T.Quaternion(); VM.qi=new T.Quaternion();
+    VM.q90=new T.Quaternion(-Math.SQRT1_2,0,0,Math.SQRT1_2); VM.zee=new T.Vector3(0,0,1); VM.yaw=0; VM.first=true; }
+  if(ORI.on){
+    const d=Math.PI/180, e=ORI.e, a=((screen.orientation&&screen.orientation.angle)!=null?screen.orientation.angle:(window.orientation||0))*d;
+    VM.qt.setFromEuler(VM.e1.set(e.beta*d, e.alpha*d, -e.gamma*d, 'YXZ')).multiply(VM.q90).multiply(VM.qi.setFromAxisAngle(VM.zee,-a));
+    VM.e1.order='XYZ';
+    VM.q.slerp(VM.qt, VM.first?1:Math.min(1,t*18));
+  }
+  const f=VM.v1.set(0,0,-1).applyQuaternion(VM.q);
+  if(Math.hypot(f.x,f.z)>.2) VM.yaw=Math.atan2(-f.x,-f.z);
+  const was=VM.first; if(ORI.on||!was) VM.first=false;
+  if(ORI.on && was) VM.yaw0=VM.yaw;
+  if(VM.yaw0==null) VM.yaw0=VM.yaw;
+  return ORI.on && was;                       // true on the first real reading
+}
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function vmDroneStep(d, t){
+  const tanV=Math.tan(VM_FOV*Math.PI/360), half=Math.atan(tanV*VM.cam.aspect), fresh=VM.oriFresh; VM.oriFresh=false;
+  if(d.cy==null || fresh){ d.cy=VM.yaw; }
+  // it patrols its own patch of the room, but drifts after you if you turn away
+  const gap=wrapA(VM.yaw-d.cy); if(Math.abs(gap)>half*1.6) d.cy+=Math.sign(gap)*Math.min(Math.abs(gap),t*.55);
+  const yaw=d.cy+half*.62*Math.sin(d.t*d.ax*1.7), pit=.04+.11*Math.sin(d.t*d.ay*2.9), dist=4.1+1.0*Math.sin(d.t*.43);
+  const v=VM.v1.set(-Math.sin(yaw)*Math.cos(pit),Math.sin(pit),-Math.cos(yaw)*Math.cos(pit)).multiplyScalar(dist);
+  v.applyQuaternion(VM.qi.copy(VM.q).invert());
+  d.hurt=Math.max(0,(d.hurt||0)-t*3.2);
+  v.x+=Math.sin(now()/23)*.10*d.hurt; v.y+=Math.cos(now()/19)*.08*d.hurt;
+  const vx=d.v?(v.x-d.v.x)/Math.max(t,.001):0;
+  d.v={x:v.x,y:v.y,z:v.z}; d.dist=dist;
+  const o=VM.dr.root; o.visible=true; o.position.copy(v); o.lookAt(0,0,0);
+  VM.dr.bank=(VM.dr.bank||0)+(Math.max(-.5,Math.min(.5,-vx*.35))-(VM.dr.bank||0))*Math.min(1,t*4);
+  VM.dr.spin.rotation.z=VM.dr.bank+d.hurt*.6; VM.dr.spin.rotation.x=Math.sin(d.t*2.1)*.07;
+  const breathe=.05+.05*Math.sin(d.t*2.6)+d.hurt*.18;                 // petals flex, flare when hit
+  if(!VM.boom) VM.dr.parts.forEach((q,i)=>{ if(i<8) q.o.position.copy(q.home).addScaledVector(q.out,breathe); });
+  const s=vmProject(v); d.x=s[0]; d.y=s[1]; d.behind=v.z>-.2;
+  d.rad=.36/(-v.z*tanV)*VH()/2;
+  d.off=d.behind || d.x<-d.rad*.3 || d.x>VW()+d.rad*.3 || d.y<-d.rad*.3 || d.y>VH()+d.rad*.3;
+  const lost=d.hp<3 && Math.random()<t*(d.hp<2?9:4);
+  if(lost) vmPuff('smoke',v,[0,.35,0],.12,.75,1.1,.4);
+}
+function vmDroneHit(d){ if(!VM.dr||!d.v) return; d.hurt=1; const p=VM.v4.set(d.v.x,d.v.y,d.v.z+.3), R=()=>Math.random()*2-1;
+  vmPuff('flame',p,[0,0,0],.35,.55,.09,.9);
+  for(let i=0;i<9;i++) vmPuff('spark',p,[R()*2.4,R()*2.4+.6,R()*1.5+.4],.07,.02,.5,1,-4); }
+function vmDroneBoom(d){ if(!VM.dr||!d.v) return; const p=VM.v4.set(d.v.x,d.v.y,d.v.z+.2), R=()=>Math.random()*2-1;
+  VM.boom={t:0}; 
+  for(let i=0;i<3;i++) vmPuff('flame',p,[R()*.5,R()*.5,.2],.8,2.0+Math.random()*.6,.20+i*.09,1);
+  for(let i=0;i<7;i++) vmPuff('smoke',p,[R()*.9,.3+Math.random()*.7,R()*.4],.5,1.9,1.5,.5);
+  for(let i=0;i<22;i++) vmPuff('spark',p,[R()*4,R()*4+1,R()*3],.10,.02,.9,1,-5); }
+function vmBoomStep(t){
+  const b=VM.boom; if(!b) return; b.t+=t; const D=VM.dr, k=b.t/.8;
+  D.parts.forEach((q,i)=>{ q.o.position.copy(q.home).addScaledVector(q.out,b.t*7); q.o.position.z+=b.t*b.t*(-3);
+    q.o.rotation.set(q.rot.x+b.t*(4+i%3*3),q.rot.y+b.t*(i%2?6:-5),q.rot.z); q.o.scale.setScalar(Math.max(.001,1-k*k)); });
+  if(k>=1){ VM.boom=null; D.root.visible=false; D.parts.forEach(q=>{ q.o.position.copy(q.home); q.o.rotation.copy(q.rot); q.o.scale.setScalar(1); }); }
+}
+
 function vmFrame(dt){
   if(!VM.ready || !VM.cur) return;
   const t = dt/1000;
+  if(VM.dr){ if(VM.boom) vmBoomStep(Math.min(.05,t)); else if(!S.drone) VM.dr.root.visible=false; }
   if(VM.mixer) VM.mixer.update(t);
 
   /* Recoil, applied on top of the baked animation. This used to be a spring
@@ -2572,34 +2847,38 @@ function vmFrame(dt){
   VM.bob += t * (S.trig ? 5.5 : 2.2);
 
   const cfg = VM.cur.cfg;
-  VM.ads += ((S.lock?1:0) - VM.ads) * Math.min(1, t*6);
+  VM.ads += (((S.aim && !S.reloading && S.me.alive)?1:0) - VM.ads) * Math.min(1, t*9);
   const A = VM.ads*VM.ads*(3-2*VM.ads), H = 1-A;
-  const r = VM.cur.rest, tanV = Math.tan(VM_FOV*Math.PI/360);
-  const hz = r.z - cfg.hip[2];
-  // On a narrow (portrait) screen the authored hold sits past the right edge,
-  // so bring it in just far enough to keep the rear sight on screen.
-  const hx = Math.min(r.x + cfg.hip[0], 0.62*tanV*VM.cam.aspect*-hz);
-  const hy = r.y + cfg.hip[1];
+  const tanV = Math.tan(VM_FOV*Math.PI/360), hz = cfg.hold[2];
+  // On a narrow (portrait) screen the hold sits past the right edge, so bring
+  // it in just far enough to keep the rear sight on screen.
+  const hx = Math.min(cfg.hold[0], 0.54*tanV*VM.cam.aspect*-hz), hy = cfg.hold[1];
   const calm = 1 - A*0.75;                  // a shouldered weapon barely sways
-  VM.rig.position.set(
-    hx*H - VM.sway.x*0.012*calm,
-    hy*H - VM.sway.y*0.010*calm + Math.sin(VM.bob)*0.0014*calm,
-    hz*H - cfg.ads*A + VM.kick.p*0.30
-  );
-  VM.rig.rotation.set(
-    cfg.hipR[0]*H + cfg.adsR[0]*A + VM.kick.r*(0.55-0.35*A) + VM.sway.y*0.05*calm + Math.sin(VM.bob*0.5)*0.004*calm,
-    cfg.hipR[1]*H + cfg.adsR[1]*A - VM.sway.x*0.07*calm,
-    cfg.hipR[2]*H + cfg.adsR[2]*A + VM.sway.x*0.03*calm + Math.sin(VM.bob*0.33)*0.006*calm
-  );
-  VM.flash.position.copy(VM.cur.muzzle);
-  VM.light.position.copy(VM.cur.muzzle);
-  VM.flash.scale.setScalar(cfg.flash*(0.85 + Math.random()*0.4));
+  // Only the CHANGE in tilt moves the weapon. Using the tilt itself left the
+  // barrel permanently off the crosshair for anyone not holding it level.
+  VM.slow.x += (VM.sway.x - VM.slow.x)*Math.min(1, t*2.2);
+  VM.slow.y += (VM.sway.y - VM.slow.y)*Math.min(1, t*2.2);
+  const sx = (VM.sway.x-VM.slow.x)*calm, sy = (VM.sway.y-VM.slow.y)*calm;
+  const px = hx*H - sx*0.05, py = hy*H - sy*0.04 + Math.sin(VM.bob)*0.0014*calm, pz = hz*H - cfg.ads*A;
 
-  let fa = 1 - (now()-VM.flashT)/70;
-  if(!(fa>0)) fa = 0;                       // also catches NaN
-  VM.flash.material.opacity = fa;
-  VM.light.intensity = fa*0.25;
-  if(fa>0){ VM.flash.lookAt(VM.cam.position); VM.flash.rotateZ(VM.flashR||0); }
+  /* Converge the barrel on the crosshair: find the pitch and yaw that make the
+     line out of the muzzle pass through the aim point VM_AIM metres ahead. The
+     muzzle moves as the weapon turns, so settle it over a few passes. */
+  const roll = cfg.roll*H + cfg.adsR[2]*A, m = VM.cur.muzzle, v = VM.v1;
+  let ax = 0, ay = 0;
+  for(let i=0;i<3;i++){
+    v.copy(m).applyEuler(VM.e1.set(ax, ay, roll));
+    const ux = -(px+v.x), uy = -(py+v.y), uz = VM_AIM+pz+v.z;
+    ax = Math.atan2(uy, uz); ay = -Math.atan2(ux, Math.hypot(uy, uz));
+  }
+  VM.rig.position.set(px, py, pz + VM.kick.p*0.30);
+  VM.rig.rotation.set(
+    ax*H + VM.kick.r*(0.55-0.35*A) + sy*0.10 + Math.sin(VM.bob*0.5)*0.0025*calm,
+    ay*H - sx*0.14,
+    roll + sx*0.08 + Math.sin(VM.bob*0.33)*0.005*calm
+  );
+  VM.rig.updateMatrixWorld(true);
+  vmFxFrame(t);
 
   VM.rn.render(VM.sc, VM.cam);
 }
@@ -2794,14 +3073,18 @@ function goreFrame(dt){
 /* ---------------- input ---------------- */
 function trigDown(e){
   e.preventDefault();
-  S.trig=true;
+  S.trig=true; S.trigId=e.pointerId;
   S.burst=W().burst;      // a tap always gives you the burst, even if released
   fire();
 }
-function trigUp(){ S.trig=false; }
+function trigUp(e){ if(e && S.trigId!=null && e.pointerId!==S.trigId) return; S.trig=false; $('#btnShoot').classList.remove('on'); }
+function setAim(v){ S.aim=!!v; $('#ar').classList.toggle('aim',S.aim); $('#btnAim').setAttribute('aria-pressed',String(S.aim)); }
 addEventListener('pointerup', trigUp);
 addEventListener('pointercancel', trigUp);
 $('#btnReload').onclick = reload;
+$('#btnShoot').addEventListener('pointerdown', e=>{ $('#btnShoot').classList.add('on'); trigDown(e); });
+$('#btnAim').addEventListener('pointerdown', e=>{ e.preventDefault(); setAim(!S.aim); buzz(8); });
+['btnSolo','btnHost','btnJoin'].forEach(i=>$('#'+i).addEventListener('click', askOri));
 $('#btnView').onclick = cycleView;
 $('#btnReady').onclick = markReady;
 $('#btnSkip').onclick = ()=>{ net.send({t:'go'}); beginCountdown(); };
@@ -2818,6 +3101,7 @@ function swapWeapon(to){
 function paintWeapon(){
   const n=$('#wpName'); if(n) n.textContent=W().name;
   const m=$('#wpMode'); if(m) m.textContent = W().auto ? T('wAuto') : T('wSingle');
+  const ic=$('#wpIcon'); if(ic) ic.setAttribute('data-w',S.weapon);
   $$('.wpick, .wchip').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.w===S.weapon)));
 }
 $$('.wpick, .wchip').forEach(b=>b.addEventListener('click', ()=> swapWeapon(b.dataset.w)));
@@ -2832,7 +3116,7 @@ $('#ar').addEventListener('pointerdown', e=>{
   trigDown(e);
 });
 addEventListener('keydown', e=>{ if(!S.started) return;
-  if(e.code==='Space'){ e.preventDefault(); S.trig=true; fire(); } if(e.key==='r') reload(); });
+  if(e.code==='Space'){ e.preventDefault(); S.trig=true; fire(); } if(e.key==='r') reload(); if(e.key==='q'&&!e.repeat) setAim(!S.aim); });
 addEventListener('keyup', e=>{ if(e.code==='Space') S.trig=false; });
 addEventListener('orientationchange', ()=>{ setTimeout(()=>{ sizeSilo(); paintAmmo(); }, 250); });
 addEventListener('resize', ()=>{ sizeSilo(); vmResize(); });
