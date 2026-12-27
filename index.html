@@ -2310,9 +2310,9 @@ function endRound(){
    optional: if three.js or a .glb is missing the game runs exactly as before,
    so the HTML still works as a single standalone file. */
 const VM_CFG = {
-  rifle : { file:'rifle.glb',  lenK:7.2, z:-0.60, hip:[0.92,-1.80], ads:[0.14,-1.05], yaw:-0.09, pitch:0.05,
+  rifle : { file:'rifle.glb',  lenK:7.2, z:-0.60, hip:[0.98,-1.85], ads:[0.16,-1.08], yaw:-0.09, pitch:0.05, forward:[0,0,1],
             clips:{ fire:['Fire',7.52,7.84], reload:['Reload',0.08,2.90], draw:['Draw',8.98,9.72] } },
-  pistol: { file:'pistol.glb', lenK:6.0, z:-0.40, hip:[0.70,-0.55], ads:[0.14,-0.34], yaw:-0.11, pitch:0.02, anchor:'hand',
+  pistol: { file:'pistol.glb', lenK:8.0, z:-0.40, hip:[0.62,-0.62], ads:[0.16,-0.36], yaw:-0.11, pitch:0.02, anchor:'hand', forward:[0,0,1],
             clips:{ fire:['Hands|Shot',0,0.28], reload:['Hands|Reloat_t',0,1.67], draw:['Hands|Inspect',0,1.15] } }
 };
 const VM = {
@@ -2354,7 +2354,7 @@ function trimClip(T, clip, t0, t1){
 /* Principal-axis fit over the *posed* vertices. A skinned mesh's bind-pose
    bbox is not the shape you see, which is why the barrel axis and the scale
    both have to be measured from the real skinned positions. */
-function vmMeasure(T, obj){
+function vmMeasure(T, obj, forceAxis){
   const gun=[], hand=[], tmp=new T.Vector3();
   obj.updateMatrixWorld(true);
   obj.traverse(o=>{
@@ -2382,11 +2382,14 @@ function vmMeasure(T, obj){
     for(let a=0;a<3;a++) for(let b=0;b<3;b++) w[a]+=C[a][b]*v[b];
     const L=Math.hypot(w[0],w[1],w[2])||1; v=[w[0]/L,w[1]/L,w[2]/L];
   }
-  let axis=new T.Vector3(v[0],v[1],v[2]);
+  let axis = forceAxis ? forceAxis.clone().normalize() : new T.Vector3(v[0],v[1],v[2]);
   const hc=new T.Vector3();
   if(hand.length){ hand.forEach(q=>hc.add(q)); hc.multiplyScalar(1/hand.length); }
   else hc.copy(c);
-  if(hc.clone().sub(c).dot(axis) > 0) axis.negate();     // muzzle faces away from the hands
+  // Only guess the direction when none was given. On a rifle the support hand
+  // sits forward of the midpoint, so this guess points at the stock — which is
+  // why every weapon below states its muzzle axis outright.
+  if(!forceAxis && hc.clone().sub(c).dot(axis) > 0) axis.negate();
   let tmin=1e9, tmax=-1e9;
   for(const q of pts){ const t=q.clone().sub(c).dot(axis); if(t<tmin)tmin=t; if(t>tmax)tmax=t; }
   // reach = grip to muzzle. Normalising on the full cloud instead would let the
@@ -2409,6 +2412,50 @@ function poseClip(T, root, name){
     }catch(e){}
   });
   return new T.AnimationClip(name, 1, tracks);
+}
+
+function vmExtent(T, obj){
+  const gun=[], hand=[], tmp=new T.Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse(o=>{
+    if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const mn=((o.material&&o.material.name)||'')+' '+(o.name||'');
+    const isHand=/hand|glove|skin|arm|tex_00/i.test(mn);
+    const n=o.geometry.attributes.position.count, step=Math.max(1, Math.floor(n/200));
+    for(let i=0;i<n;i+=step){
+      if(o.isSkinnedMesh && o.getVertexPosition) o.getVertexPosition(i, tmp);
+      else tmp.fromBufferAttribute(o.geometry.attributes.position, i);
+      (isHand?hand:gun).push(o.localToWorld(tmp.clone()));
+    }
+  });
+  const pts = gun.length>40 ? gun : gun.concat(hand);
+  if(!pts.length) return null;
+  let minZ=1e9, maxZ=-1e9; const c=new T.Vector3();
+  for(const q of pts){ c.add(q); if(q.z<minZ)minZ=q.z; if(q.z>maxZ)maxZ=q.z; }
+  c.multiplyScalar(1/pts.length);
+  const hc=new T.Vector3();
+  if(hand.length){ hand.forEach(q=>hc.add(q)); hc.multiplyScalar(1/hand.length); } else hc.copy(c);
+  return { minZ, maxZ, ctr:c, hand:hc };
+}
+
+/* Weapon-only points, with loose magazines and bullets left out: those props
+   are parked off to the side in the rest pose and skew every measurement. */
+function vmGunPoints(T, obj){
+  const pts=[], tmp=new T.Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse(o=>{
+    if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const mn=((o.material&&o.material.name)||'')+' '+(o.name||'');
+    if(/hand|glove|skin|arm|tex_00/i.test(mn)) return;
+    if(/mag\d|bullet|ammo|clip|shell|casing/i.test(mn)) return;
+    const n=o.geometry.attributes.position.count, step=Math.max(1, Math.floor(n/160));
+    for(let i=0;i<n;i+=step){
+      if(o.isSkinnedMesh && o.getVertexPosition) o.getVertexPosition(i, tmp);
+      else tmp.fromBufferAttribute(o.geometry.attributes.position, i);
+      pts.push(o.localToWorld(tmp.clone()));
+    }
+  });
+  return pts;
 }
 
 async function vmInit(){
@@ -2482,29 +2529,31 @@ async function vmInit(){
 
       // Measure while still posed. Unbinding the probe first would restore the
       // bind pose and we would be fitting to a T-pose again.
-      const m1 = vmMeasure(T, aim);
+      /* Muzzle direction is stated, not inferred. Taper, vertex mass and
+         recoil were all tried and each one gets a different answer on these
+         two packs; rendering each weapon alone settled it instead. */
+      const fwd = new T.Vector3(...(cfg.forward || [0,0,1])).normalize();
+      const m1 = vmMeasure(T, aim, fwd);
+      let mz = new T.Vector3(0, 0.02, -0.97);
       if(m1){
-        root.scale.multiplyScalar(1/m1.len);                       // whole rig = 1 long
-        aim.quaternion.setFromUnitVectors(m1.axis.clone().normalize(),
-                                          new T.Vector3(0,0,-1));  // barrel down -Z
+        root.scale.multiplyScalar(1/m1.len);                 // whole rig = 1 long
+        aim.quaternion.setFromUnitVectors(fwd, new T.Vector3(0,0,-1));
         holder.updateMatrixWorld(true);
-        const m2 = vmMeasure(T, aim);
-        // Anchor the butt of the rig on the origin and let it run away from the
-        // camera. Anchoring on the hands instead swings the forearm across frame.
-        if(m2){
+
+        const e = vmExtent(T, aim);
+        if(e){
           if(cfg.anchor === 'hand'){
-            // rigs that are mostly forearm (the pistol pack) must hang off the
-            // hand, or the gun ends up metres away at the end of the arms
-            aim.position.set(-m2.hand.x, -m2.hand.y, -m2.hand.z);
+            // rigs that are mostly forearm (the pistol pack) hang off the hand,
+            // or the gun ends up metres away at the end of the arms
+            aim.position.set(-e.hand.x, -e.hand.y, -e.hand.z);
           } else {
-            const rearZ = m2.ctr.z + m2.len*0.5;
-            aim.position.set(-m2.ctr.x, -m2.ctr.y, -rearZ);
+            aim.position.set(-e.ctr.x, -e.ctr.y, -e.maxZ);
           }
+          mz = new T.Vector3(0, 0.02, e.minZ + aim.position.z);
         }
       }
       probe.stopAllAction(); probe.uncacheRoot(root);
       holder.updateMatrixWorld(true);
-      const mz = new T.Vector3(0, 0.02, -0.97);
       VM.slot[key2] = { root:holder, gltf:g, cfg, muzzle:mz, clips };
     }
     if(!Object.keys(VM.slot).length){ VM.loading=false; VM.err = VM.err||'no models'; return false; }
@@ -2591,7 +2640,10 @@ function vmFrame(dt){
   VM.ads += ((S.lock?1:0) - VM.ads) * Math.min(1, t*6);
   const z = cfg.z + VM.kick.p*0.55;
   const hH = Math.abs(z) * Math.tan(VM.cam.fov*Math.PI/360);
-  const hW = hH * VM.cam.aspect;
+  // Horizontal placement follows the aspect only part-way: letting it track a
+  // 1194-wide screen fully flings the weapon off the right edge, while a phone
+  // keeps it near the middle. Clamping keeps both looking the same.
+  const hW = hH * Math.min(1.15, Math.max(0.85, VM.cam.aspect));
   const L  = hH * cfg.lenK * (1 - VM.ads*0.05);
   VM.cur.root.scale.setScalar(L);
   VM.flash.position.copy(VM.cur.muzzle).multiplyScalar(L);
