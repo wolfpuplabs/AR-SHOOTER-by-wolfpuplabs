@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0B0E14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>AR-SHOOTER</title>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;600;800&display=swap" rel="stylesheet">
@@ -161,6 +165,9 @@ input:focus{border-color:var(--peri);outline:none}
 #scan{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 #fx{position:absolute;inset:0;pointer-events:none}
 #silo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#vm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;
+  transition:opacity .45s ease}
+#vm.on{opacity:1}
 #vignette{position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(120% 88% at 50% 46%,transparent 46%,rgba(0,0,0,.55) 100%)}
 
@@ -380,6 +387,14 @@ input:focus{border-color:var(--peri);outline:none}
   border-radius:99px;background:var(--pane-lo);border:1px solid var(--edge)}
 
 /* feedback */
+#gore{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s ease;z-index:2}
+#gore.on{opacity:1}
+#gore.down{opacity:1;transition:opacity .18s ease}
+#goreCv{position:absolute;inset:0;width:100%;height:100%}
+#gore::after{content:"";position:absolute;inset:0;opacity:var(--gshade,0);
+  background:radial-gradient(118% 86% at 50% 50%,transparent 26%,rgba(96,0,6,.5) 68%,rgba(52,0,4,.92) 100%)}
+#ar.dead #cam{filter:saturate(.35) contrast(1.15) brightness(.62) blur(1.4px);transition:filter .5s}
+#ar.hurt #cam{filter:saturate(.72) contrast(1.08) brightness(.86);transition:filter .35s}
 #flash{position:absolute;inset:0;pointer-events:none;opacity:0;
   background:radial-gradient(120% 90% at 50% 50%,transparent 38%,rgba(255,107,87,.92) 100%)}
 #flash.on{animation:hurt .5s ease-out}
@@ -456,6 +471,7 @@ input:focus{border-color:var(--peri);outline:none}
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="scan"></canvas>
   <div id="vignette"></div>
+  <canvas id="vm"></canvas>
   <canvas id="silo"></canvas>
   <div id="fx"></div>
   <div id="ret">
@@ -477,6 +493,7 @@ input:focus{border-color:var(--peri);outline:none}
     <path class="cap" d="M132 186v28M268 186v28"/>
   </svg></div>
   <div id="lockName">—</div>
+  <div id="gore"><canvas id="goreCv"></canvas></div>
   <div id="muzzle"></div>
   <div id="flash"></div>
   <div id="banner"><b id="bnT">TERTEMBAK</b><span id="bnS">respawn 5</span></div>
@@ -657,6 +674,7 @@ input:focus{border-color:var(--peri);outline:none}
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
+
 /* ================= TANDA ARENA — AR laser tag =================
    Single-file, P2P (WebRTC via PeerJS), camera passthrough AR.
    Three hit-detection modes: band (color tracking), field (GPS+compass), solo.
@@ -704,7 +722,6 @@ function toast(msg, ms=2600){
   const t=$('#toast'); t.textContent=msg; t.classList.add('on');
   clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), ms);
 }
-function buzz(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
 const codeGen = () => Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 
 /* ---------------- audio (synthesised, no assets) ---------------- */
@@ -1064,11 +1081,11 @@ function handle(d){
     case 'start': S.mode=d.mode; startRound(); break;
     case 'pos': { const p=S.players.get(d.id); if(p){ p.lat=d.lat; p.lng=d.lng; p.head=d.head; } break; }
     case 'hit': if(d.to===S.me.id) takeHit(d.by, d.dmg, d.head); break;
-    case 'hitok': if(d.by===S.me.id){ SFX.hitmark(); buzz([10,30,10]); hitMark(false); } break;
+    case 'hitok': if(d.by===S.me.id){ SFX.hitmark(); buzz('tag'); hitMark(false); } break;
     case 'tagged': {
       const by=S.players.get(d.by), to=S.players.get(d.to);
       if(by) by.kills=(by.kills||0)+1; if(to) to.deaths=(to.deaths||0)+1;
-      if(d.by===S.me.id){ SFX.hitmark(); buzz([16,40,16]); hitMark(true); banner(d.head?T('bHead'):T('bTag'),'+1');
+      if(d.by===S.me.id){ SFX.hitmark(); buzz('tag'); hitMark(true); banner(d.head?T('bHead'):T('bTag'),'+1');
         addImpact(VW()/2, VH()/2, BEAM.mid, S.lock && S.lock.fig); }
       feed(T(d.head?'feedHead':'feedTag', `<b>${by?by.name:'?'}</b>`, `<b>${to?to.name:'?'}</b>`));
       paintScore();
@@ -1081,6 +1098,7 @@ function handle(d){
         net.send({t:'start', mode:S.mode}); startRound(); }
       break;
     case 'cal': if(!S.cal[d.band]) S.cal[d.band]={hue:d.hue, sat:d.sat}; break;
+    case 'shot': remoteShot(d); break;
     case 'ready': { const p=S.players.get(d.id); if(p) p.rdy=true; paintPreroll(); checkAllReady(); break; }
     case 'go': beginCountdown(); break;
     case 'end': endRound(); break;
@@ -1160,6 +1178,9 @@ function stopAR(){
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
   if(wake){ try{wake.release();}catch(e){} wake=null; }
   $('#ar').classList.remove('on');
+  $('#vm').classList.remove('on');
+  $('#ar').classList.remove('dead','hurt');
+  goreSet(0, false);
   try{ octx.clearRect(0,0,VW(),VH()); }catch(e){}
   AI.figs=[]; tracks=[];
   S.marks.forEach(m=>m.remove()); S.marks.clear();
@@ -1394,6 +1415,7 @@ function paintDiag(){
       L.push(`${p.name}: ${distM(S.pos,p).toFixed(0)}m  off ${angDiff(bearing(S.pos,p),S.heading).toFixed(0)}°`);
     }
   } else if(S.mode==='body'){
+    L.push('gun: '+(VM.ready?'on':(VM.err||(VM.loading?'loading':'off'))));
     L.push(AI.ready ? `${AI.ms}ms/pass (${AI.gpu?'GPU':'CPU'}) · ${AI.figs.length} figur · ${AI.figs.filter(f=>f.mask).length} siluet`
                     : ('model belum siap '+(AI.err?'· '+AI.err.slice(0,44):'')));
     if(AI.ready && AI.err) L.push('err: '+AI.err.slice(0,44));
@@ -1636,6 +1658,8 @@ function addTracer(x,y,col,hit){
   const u=fxUnit();
   const bolt={ k:'beam', t:now(), col:BEAM.glow, hit, x, y,
                fig: hit && S.lock ? S.lock.fig : null,
+               bio: !!(hit && S.lock && S.lock.id && !S.lock.drone),
+               head: !!(hit && S.lock && S.lock.head),
                ox:VW()/2 + (Math.random()*4-2)*u*0.3, oy:VH() + u*3 };
   S.fx.push(bolt);
   S.fx.push({ k:'mz', t:now(), col:BEAM.mid, x:VW()/2, y:VH() - u*1.5 });
@@ -1660,6 +1684,31 @@ function bloom(x,y,r,col,alpha){
   octx.globalAlpha=alpha; octx.fillStyle=g;
   octx.fillRect(x-r, y-r, r*2, r*2);
 }
+function paintBlood(c, x, y, f, e, fade, u, grav){
+  c.globalAlpha = fade*0.92;
+  const g = c.createRadialGradient(x, y, 0, x, y, u*(2.2+4.2*e));
+  g.addColorStop(0, BLOOD.hot); g.addColorStop(.45, BLOOD.mid); g.addColorStop(1, 'rgba(60,2,8,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, u*(2.2+4.2*e), 0, 7); c.fill();
+  c.globalAlpha = fade*0.5;
+  c.fillStyle = BLOOD.mist;
+  c.beginPath(); c.arc(x, y, u*(3+9*e), 0, 7); c.fill();
+  c.globalAlpha = fade;
+  c.fillStyle = BLOOD.mid;
+  for(const p of f.parts){
+    const px = x + p.vx*e*6, py = y + p.vy*e*6 + grav*e*e*1.5;
+    c.beginPath(); c.ellipse(px, py, p.r*(1-e*0.25), p.r*(1-e*0.25)*p.w, 0, 0, 7); c.fill();
+  }
+  if(f.heavy){
+    c.globalAlpha = fade*0.75; c.strokeStyle = BLOOD.dark; c.lineWidth = u*0.5; c.lineCap='round';
+    c.beginPath();
+    for(let n=0;n<5;n++){
+      const a = f.seed + n*1.257, d0=u*2, d1=u*(5+11*e);
+      c.moveTo(x+Math.cos(a)*d0, y+Math.sin(a)*d0);
+      c.lineTo(x+Math.cos(a)*d1, y+Math.sin(a)*d1 + grav*e*e);
+    }
+    c.stroke();
+  }
+}
 function drawFX(pass){
   const t=now(), u=fxUnit();
   octx.save();
@@ -1668,8 +1717,11 @@ function drawFX(pass){
   for(let i=S.fx.length-1;i>=0;i--){
     const f=S.fx[i], age=t-f.t;
 
-    if(pass==='imp' && f.k!=='imp') continue;
-    if(pass==='beam' && f.k==='imp') continue;
+    const isTop = (f.k==='imp' || f.k==='blood' || f.k==='incoming');
+    if(pass==='imp' && !isTop) continue;
+    if(pass==='beam' && isTop) continue;
+    // blood is dark: it has to paint over the frame, not add light to it
+    octx.globalCompositeOperation = (f.k==='blood') ? 'source-over' : 'lighter';
     if(f.k==='mz'){
       const life=110; if(age>life){ S.fx.splice(i,1); continue; }
       const k=1-age/life;
@@ -1680,22 +1732,61 @@ function drawFX(pass){
     if(f.k==='beam'){
       const life=200; if(age>life){ S.fx.splice(i,1); continue; }
       const k=Math.pow(1-age/life, 1.5);
+      const gl=f.glow||BEAM.glow, md=f.mid||BEAM.mid;
       const g=octx.createLinearGradient(f.ox,f.oy,f.x,f.y);
       g.addColorStop(0,'rgba(255,174,40,0)');
-      g.addColorStop(.16, BEAM.glow);
-      g.addColorStop(1, BEAM.mid);
+      g.addColorStop(.16, gl);
+      g.addColorStop(1, md);
 
       octx.globalAlpha=k*.22; octx.strokeStyle=g; octx.lineWidth=u*3.6;
       octx.beginPath(); octx.moveTo(f.ox,f.oy); octx.lineTo(f.x,f.y); octx.stroke();
       octx.globalAlpha=k*.6;  octx.lineWidth=u*1.6;
       octx.beginPath(); octx.moveTo(f.ox,f.oy); octx.lineTo(f.x,f.y); octx.stroke();
-      octx.globalAlpha=k*.97; octx.strokeStyle=BEAM.core; octx.lineWidth=u*0.4;
+      octx.globalAlpha=k*.97; octx.strokeStyle=BEAM.core; octx.lineWidth=u*(f.remote?0.3:0.4);
       octx.beginPath(); octx.moveTo(f.ox,f.oy); octx.lineTo(f.x,f.y); octx.stroke();
 
-      if(f.hit && !f.popped){ f.popped=true; addImpact(f.x, f.y, BEAM.mid, f.fig); }
+      if(f.hit && !f.popped){ f.popped=true;
+        if(f.bio) addBlood(f.x, f.y, f.fig, f.head);
+        else addImpact(f.x, f.y, BEAM.mid, f.fig); }
       continue;
     }
 
+    if(f.k==='blood'){
+      const life=900; if(age>life){ S.fx.splice(i,1); continue; }
+      const k=age/life, e=1-Math.pow(1-k,2.4), fade=Math.pow(1-k,0.85);
+      const grav=u*9;
+      if(f.silo){                                  // keep the spray on the body
+        const mw=f.silo.width, mh=f.silo.height;
+        if(fxcv.width!==mw||fxcv.height!==mh){ fxcv.width=mw; fxcv.height=mh; }
+        const [sx0,sy0]=videoToScreen(0,0), [sx1,sy1]=videoToScreen(1,1);
+        const kx=mw/((sx1-sx0)||1), ky=mh/((sy1-sy0)||1);
+        fxc.setTransform(1,0,0,1,0,0); fxc.clearRect(0,0,mw,mh);
+        fxc.globalCompositeOperation='source-over';
+        paintBlood(fxc, (f.x-sx0)*kx, (f.y-sy0)*ky, f, e, fade, u*kx, grav*kx);
+        fxc.globalCompositeOperation='destination-in';
+        fxc.drawImage(f.silo,0,0);
+        fxc.globalCompositeOperation='source-over';
+        octx.globalAlpha=1; octx.drawImage(fxcv, sx0,sy0, sx1-sx0, sy1-sy0);
+      } else {
+        paintBlood(octx, f.x, f.y, f, e, fade, u, grav);
+      }
+      continue;
+    }
+    if(f.k==='incoming'){
+      const life=900; if(age>life){ S.fx.splice(i,1); continue; }
+      const fade=Math.pow(1-age/life,1.3);
+      const cx=VW()/2, cy=VH()/2, R=Math.min(VW(),VH())*0.40;
+      octx.globalAlpha=fade*.85; octx.strokeStyle=f.col; octx.lineWidth=u*1.3; octx.lineCap='round';
+      if(f.ang==null){                              // direction unknown: full ring
+        octx.globalAlpha=fade*.4;
+        octx.beginPath(); octx.arc(cx,cy,R,0,6.283); octx.stroke();
+      } else {
+        octx.beginPath(); octx.arc(cx,cy,R, f.ang-0.42-Math.PI/2, f.ang+0.42-Math.PI/2); octx.stroke();
+        octx.globalAlpha=fade*.3; octx.lineWidth=u*3.4;
+        octx.beginPath(); octx.arc(cx,cy,R, f.ang-0.42-Math.PI/2, f.ang+0.42-Math.PI/2); octx.stroke();
+      }
+      continue;
+    }
     if(f.k!=='imp' || !f.parts){ S.fx.splice(i,1); continue; }
     const life=420; if(age>life){ S.fx.splice(i,1); continue; }
     const k=age/life, e=1-Math.pow(1-k,3), fade=Math.pow(1-k,1.4);
@@ -1922,7 +2013,7 @@ function fire(){
   if(S.ammo<=0){ SFX.hurt(); reload(); return; }
   S.lastShot=now(); S.ammo--; if(S.burst>0) S.burst--; paintAmmo();
   if(!S.shotOnce){ S.shotOnce=true; const fh=$('#fireHint'); if(fh){ fh.style.opacity='0'; } }
-  SFX.shot(); buzz(12);
+  SFX.shot(); buzz(12); vmShoot();
   $('#muzzle').classList.remove('on'); void $('#muzzle').offsetWidth; $('#muzzle').classList.add('on');
   const r=$('#ret'); r.classList.add('fire');
   r.style.transform=`translate(-50%,calc(-50% + ${(fxUnit()*0.45).toFixed(1)}px)) scale(${S.lock?0.9:0.98})`;
@@ -1930,6 +2021,8 @@ function fire(){
   const sp=fxUnit()*W().spread*(S.lock?0.35:1);
   addTracer(VW()/2 + (Math.random()*2-1)*sp, VH()/2 + (Math.random()*2-1)*sp,
             myColor(), !!S.lock);
+  if(S.mode!=='solo')
+    net.send({t:'shot', by:S.me.id, hit:(S.lock&&S.lock.id)||null, head:!!(S.lock&&S.lock.head)});
 
   const t=S.lock;
   if(!t) return;
@@ -1947,17 +2040,25 @@ function takeHit(byId, dmg, head){
   const col=colorOf(S.players.get(byId));
   $('#flash').style.background=`radial-gradient(120% 90% at 50% 50%, transparent 34%, ${col} 100%)`;
   const u=fxUnit();
-  addImpact(VW()/2 + (Math.random()*2-1)*u*18, VH()/2 + (Math.random()*2-1)*u*12, col);
+  addBlood(VW()/2 + (Math.random()*2-1)*u*16, VH()/2 + (Math.random()*2-1)*u*11, null, !!head);
   S.me.hp -= Math.max(1, Math.min(70, dmg || CFG.dmg)); paintHP();
   if(head) banner(T('bHead'),'−'+(dmg||CFG.headDmg));
-  SFX.hurt(); buzz([28,50,28]);
+  SFX.hurt(); buzz(head?'head':'hit');
+  goreSpawn(head?5:3, false);
+  goreSet(Math.min(1, 1 - Math.max(0,S.me.hp)/CFG.hp), false);
+  $('#ar').classList.toggle('hurt', S.me.hp>0 && S.me.hp<=45);
   $('#flash').classList.remove('on'); void $('#flash').offsetWidth; $('#flash').classList.add('on');
   net.send({t:'hp', id:S.me.id, hp:Math.max(0,S.me.hp), alive:S.me.hp>0});
   net.send({t:'hitok', by:byId, to:S.me.id});
   if(S.me.hp<=0) down(byId, head);
 }
 function down(byId, head){
-  S.me.alive=false; S.me.hp=0; paintHP(); SFX.down(); buzz([60,60,120]);
+  S.me.alive=false; S.me.hp=0; paintHP(); SFX.down(); buzz('down');
+  S.trig=false; S.burst=0;
+  $('#ar').classList.remove('hurt'); $('#ar').classList.add('dead');
+  goreSpawn(26, true); goreSet(1, true);
+  setTimeout(()=>{ if(!S.me.alive) goreSpawn(10, true); }, 700);
+  setTimeout(()=>{ if(!S.me.alive) goreSpawn(8, true); }, 1800);
   net.send({t:'hp', id:S.me.id, hp:0, alive:false, prot:true});
   net.send({t:'tagged', by:byId, to:S.me.id, head:!!head});
   handle({t:'tagged', by:byId, to:S.me.id, head:!!head});
@@ -1968,6 +2069,7 @@ function down(byId, head){
 }
 function respawn(){
   S.me.hp=CFG.hp; S.me.alive=true; S.ammo=W().mag; S.reloading=false;
+  $('#ar').classList.remove('dead','hurt'); goreSet(0, false);
   S.shieldUntil = now() + CFG.shieldMs;
   paintHP(); paintAmmo(); SFX.spawn();
   banner(T('bActive'), T('bShield',(CFG.shieldMs/1000).toFixed(1)));
@@ -1979,7 +2081,7 @@ function respawn(){
 }
 function reload(){
   if(S.reloading || S.ammo===CFG.mag) return;
-  S.reloading=true; paintAmmo(); SFX.reload();
+  S.reloading=true; S.burst=0; paintAmmo(); SFX.reload(); vmReload();
   setTimeout(()=>{ S.ammo=W().mag; S.reloading=false; paintAmmo(); }, CFG.reloadMs);
 }
 
@@ -2006,6 +2108,8 @@ function loop(t){
   S.raf=requestAnimationFrame(loop);
   const dt=t-last; last=t;
   if(S.mode==='solo') moveDrone(dt);
+  vmFrame(dt);
+  goreFrame(dt);
   if(S.phase==='live'){
     if(S.burst>0) fire();                       // finish the tapped burst
     else if(S.trig && W().auto) fire();         // holding: full auto
@@ -2140,9 +2244,11 @@ async function startRound(){
       feed(`<b>AI: ${AI.err||'gagal memuat'}</b>`); }
   }
   if(S.mode==='field'){ try{ await startSensors(); }catch(e){ toast(T('tGpsDenied'), 6000); } }
+  vmInit().then(ok=>{ if(ok){ vmResize(); vmEquip(S.weapon,true); $('#vm').classList.add('on'); } });
   if(S.mode==='solo') spawnDrone();
   S.gpsWarned=false; S.roundT=performance.now(); S.blob={}; paintDiag();
   S.ready=false; S.counting=false; S.fx.length=0; S.shotOnce=false;
+  $('#ar').classList.remove('dead','hurt'); goreSet(0,false);
   const fh=$('#fireHint'); if(fh){ fh.style.opacity=''; fh.textContent=T('fireHint'); }
   [...S.players.values()].forEach(p=>{ p.rdy=false; });
   S.phase = (S.mode==='band'||S.mode==='body') && foesOf().length ? 'cal' : 'pre';
@@ -2181,6 +2287,7 @@ function endRound(){
     if(hud) hud.style.transform=`translate3d(${(-bx*7).toFixed(2)}px,${(-by*5).toFixed(2)}px,0)`;
     const fx=$('#fx');
     if(fx) fx.style.transform=`translate3d(${(bx*3).toFixed(2)}px,${(by*2).toFixed(2)}px,0)`;
+    VM.want.x=bx; VM.want.y=by;
     requestAnimationFrame(step);
   }
 })();
@@ -2196,6 +2303,502 @@ function endRound(){
   }
   g.innerHTML=out;
 })();
+
+
+/* ================= WEAPON VIEWMODEL (three.js) =================
+   Rendered on its own canvas above the camera feed. Everything here is
+   optional: if three.js or a .glb is missing the game runs exactly as before,
+   so the HTML still works as a single standalone file. */
+const VM_CFG = {
+  rifle : { file:'rifle.glb',  len:0.62, z:-0.55, hip:[1.18,-0.88], ads:[0.18,-0.38], yaw:-0.07, pitch:0.03,
+            clips:{ fire:['Fire',7.52,7.84], reload:['Reload',0.08,2.90], draw:['Draw',8.98,9.72] } },
+  pistol: { file:'pistol.glb', len:2.20, z:-0.48, hip:[1.15,-1.05], ads:[0.30,-0.48], yaw:-0.09, pitch:0.04,
+            clips:{ fire:['Hands|Shot',0,0.28], reload:['Hands|Reloat_t',0,1.67], draw:['Hands|Inspect',0,1.15] } }
+};
+const VM = {
+  ready:false, loading:false, err:'', T:null, rn:null, sc:null, cam:null,
+  rig:null, slot:{}, cur:null, mixer:null, act:{}, muzzle:null, flash:null, light:null,
+  kick:{p:0,r:0}, vel:{p:0,r:0}, sway:{x:0,y:0}, want:{x:0,y:0}, bob:0, ads:0, last:0, flashT:-1e4, shown:false
+};
+
+/* Clips in these packs carry long dead air (the rifle's 8.3s "Fire" only moves
+   in its last 0.7s), so each one is sliced to the window that actually moves. */
+function trimClip(T, clip, t0, t1){
+  const tracks=[];
+  for(const tr of clip.tracks){
+    const st=tr.values.length/tr.times.length, times=[], vals=[];
+    for(let i=0;i<tr.times.length;i++){
+      const t=tr.times[i];
+      if(t<t0-1e-4 || t>t1+1e-4) continue;
+      times.push(t-t0);
+      for(let k=0;k<st;k++) vals.push(tr.values[i*st+k]);
+    }
+    if(times.length < 2){
+      // No keys in the window. Dropping the track would snap that bone back to
+      // the bind pose mid-animation, so hold its value at t0 instead.
+      let idx = 0;
+      for(let i=0;i<tr.times.length;i++) if(tr.times[i] <= t0) idx = i;
+      const hold = [];
+      for(let k=0;k<st;k++) hold.push(tr.values[idx*st+k]);
+      times.length = 0; vals.length = 0;
+      times.push(0, Math.max(.05, t1-t0)); vals.push(...hold, ...hold);
+    } else if(times[0] > 1e-4){
+      times.unshift(0); vals.unshift(...vals.slice(0, st));
+    }
+    try{ tracks.push(new tr.constructor(tr.name, times, vals)); }catch(e){}
+  }
+  if(!tracks.length) return null;
+  return new T.AnimationClip('t', Math.max(.05, t1-t0), tracks);
+}
+
+/* Principal-axis fit over the *posed* vertices. A skinned mesh's bind-pose
+   bbox is not the shape you see, which is why the barrel axis and the scale
+   both have to be measured from the real skinned positions. */
+function vmMeasure(T, obj){
+  const gun=[], hand=[], tmp=new T.Vector3();
+  obj.updateMatrixWorld(true);
+  obj.traverse(o=>{
+    if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const mn = ((o.material&&o.material.name)||'')+' '+(o.name||'');
+    const isHand = /hand|glove|skin|arm|tex_00/i.test(mn);
+    const n = o.geometry.attributes.position.count, step = Math.max(1, Math.floor(n/240));
+    for(let i=0;i<n;i+=step){
+      if(o.isSkinnedMesh && o.getVertexPosition) o.getVertexPosition(i, tmp);
+      else tmp.fromBufferAttribute(o.geometry.attributes.position, i);
+      const w = o.localToWorld(tmp.clone());
+      (isHand?hand:gun).push(w);
+    }
+  });
+  const pts = gun.length>40 ? gun : gun.concat(hand);
+  if(!pts.length) return null;
+  const c = new T.Vector3();
+  pts.forEach(q=>c.add(q)); c.multiplyScalar(1/pts.length);
+  const C=[[0,0,0],[0,0,0],[0,0,0]];
+  for(const q of pts){ const d=[q.x-c.x,q.y-c.y,q.z-c.z];
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++) C[a][b]+=d[a]*d[b]; }
+  let v=[1,0.3,0.2];
+  for(let it=0; it<70; it++){
+    const w=[0,0,0];
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++) w[a]+=C[a][b]*v[b];
+    const L=Math.hypot(w[0],w[1],w[2])||1; v=[w[0]/L,w[1]/L,w[2]/L];
+  }
+  let axis=new T.Vector3(v[0],v[1],v[2]);
+  const hc=new T.Vector3();
+  if(hand.length){ hand.forEach(q=>hc.add(q)); hc.multiplyScalar(1/hand.length); }
+  else hc.copy(c);
+  if(hc.clone().sub(c).dot(axis) > 0) axis.negate();     // muzzle faces away from the hands
+  let tmin=1e9, tmax=-1e9;
+  for(const q of pts){ const t=q.clone().sub(c).dot(axis); if(t<tmin)tmin=t; if(t>tmax)tmax=t; }
+  // reach = grip to muzzle. Normalising on the full cloud instead would let the
+  // forearms (most of the pistol rig) push the gun into the lens.
+  const handT = hc.clone().sub(c).dot(axis);
+  return { axis, ctr:c, hand:hc, len:Math.max(1e-4, tmax-tmin),
+           reach:Math.max(1e-4, tmax-handT) };
+}
+
+function poseClip(T, root, name){
+  const tracks=[];
+  root.traverse(o=>{
+    // Skip the root itself: its scale is what the fit adjusts, and a track for
+    // it would overwrite that every frame. Scale tracks are skipped entirely.
+    if(o === root || !o.name) return;
+    const p=o.position.toArray(), q=o.quaternion.toArray();
+    try{
+      tracks.push(new T.VectorKeyframeTrack(o.name+'.position',[0,1],p.concat(p)));
+      tracks.push(new T.QuaternionKeyframeTrack(o.name+'.quaternion',[0,1],q.concat(q)));
+    }catch(e){}
+  });
+  return new T.AnimationClip(name, 1, tracks);
+}
+
+async function vmInit(){
+  if(VM.ready || VM.loading) return VM.ready;
+  VM.loading = true;
+  try{
+    const T = await import('three');
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    VM.T = T;
+    const cv = $('#vm');
+    VM.rn = new T.WebGLRenderer({ canvas:cv, alpha:true, antialias:true, powerPreference:'high-performance' });
+    VM.rn.setPixelRatio(Math.min(2, devicePixelRatio||1));
+    VM.rn.outputColorSpace = T.SRGBColorSpace;
+    VM.rn.toneMapping = T.ACESFilmicToneMapping;
+    VM.rn.toneMappingExposure = 1.45;
+    VM.sc = new T.Scene();
+    // gun metal is metalness=1: with no environment to reflect it renders black
+    const pmrem = new T.PMREMGenerator(VM.rn);
+    VM.sc.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    VM.sc.environmentIntensity = 1.3;
+    pmrem.dispose();
+    VM.cam = new T.PerspectiveCamera(52, 1, 0.01, 50);
+    VM.rig = new T.Group(); VM.sc.add(VM.rig);
+
+    VM.sc.add(new T.HemisphereLight(0xbcd4f0, 0x1a1f28, 1.5));
+    const key = new T.DirectionalLight(0xfff0d8, 2.1); key.position.set(-0.5, 1.0, 0.8); VM.sc.add(key);
+    const rim = new T.DirectionalLight(0x7fc4ff, 0.65); rim.position.set(0.9, 0.1, -0.9); VM.sc.add(rim);
+    const fill= new T.DirectionalLight(0xffffff, 0.3);  fill.position.set(0.2,-0.8, 0.5); VM.sc.add(fill);
+
+    // muzzle flash: additive card + a short-lived point light
+    const fg = new T.PlaneGeometry(0.17, 0.17);
+    const fm = new T.MeshBasicMaterial({ color:0xfff0a0, transparent:true, opacity:0,
+                                         blending:T.AdditiveBlending, depthWrite:false, depthTest:false });
+    VM.flash = new T.Mesh(fg, fm); VM.flash.renderOrder = 10; VM.rig.add(VM.flash);
+    VM.light = new T.PointLight(0xffc86a, 0, 1.6); VM.rig.add(VM.light);
+
+    const loader = new GLTFLoader();
+    for(const key2 of Object.keys(VM_CFG)){
+      const cfg = VM_CFG[key2];
+      let g;
+      try{ g = await loader.loadAsync(cfg.file); }
+      catch(e){ VM.err = 'missing '+cfg.file; continue; }
+      const root = g.scene;
+
+      // auto-fit: longest bbox axis becomes the barrel length we asked for
+      const aim = new T.Group(); aim.add(root);
+      const holder = new T.Group(); holder.add(aim);
+
+      const clips = {};
+      const byName = {}; g.animations.forEach(c=>{ byName[c.name]=c; });
+      for(const [slotName, spec] of Object.entries(cfg.clips)){
+        const src = byName[spec[0]]; if(!src) continue;
+        const tc = trimClip(T, src, spec[1], spec[2]);
+        if(tc) clips[slotName] = tc;
+      }
+
+      // The bind pose is a T-pose for the rifle, so neither the idle nor the
+      // fit can come from it. Frame 0 of the fire clip is the weapon at the
+      // ready — use that as both the rest pose and the reference for fitting.
+      const probe = new T.AnimationMixer(root);
+      const refSpec = cfg.clips.fire || cfg.clips.draw || cfg.clips.reload;
+      const rawRef = refSpec && byName[refSpec[0]];
+      if(rawRef){
+        const a = probe.clipAction(rawRef);
+        a.setLoop(T.LoopOnce,1); a.clampWhenFinished = true; a.play();
+        probe.setTime(refSpec[1] + 0.001);      // the ready pose, full track set
+      }
+      holder.updateMatrixWorld(true);
+      clips.idle = poseClip(T, root, 'idle');   // the pose everything returns to
+
+      // Measure while still posed. Unbinding the probe first would restore the
+      // bind pose and we would be fitting to a T-pose again.
+      const m1 = vmMeasure(T, aim);
+      if(m1){
+        root.scale.multiplyScalar(1/m1.len);                       // whole rig = 1 long
+        aim.quaternion.setFromUnitVectors(m1.axis.clone().normalize(),
+                                          new T.Vector3(0,0,-1));  // barrel down -Z
+        holder.updateMatrixWorld(true);
+        const m2 = vmMeasure(T, aim);
+        // Anchor the butt of the rig on the origin and let it run away from the
+        // camera. Anchoring on the hands instead swings the forearm across frame.
+        if(m2){
+          const rearZ = m2.ctr.z + m2.len*0.5;
+          aim.position.set(-m2.ctr.x, -m2.ctr.y, -rearZ);
+        }
+      }
+      probe.stopAllAction(); probe.uncacheRoot(root);
+      holder.updateMatrixWorld(true);
+      const mz = new T.Vector3(0, 0.02, -0.97);
+      VM.slot[key2] = { root:holder, gltf:g, cfg, muzzle:mz, clips };
+    }
+    if(!Object.keys(VM.slot).length){ VM.loading=false; VM.err = VM.err||'no models'; return false; }
+    VM.ready = true; VM.loading = false;
+    vmEquip(S.weapon, true);
+    vmResize();
+    return true;
+  }catch(e){
+    VM.err = (e && e.message ? e.message : String(e)).slice(0,90);
+    VM.loading = false;
+    return false;
+  }
+}
+
+function vmResize(){
+  if(!VM.ready) return;
+  const w=VW(), h=VH();
+  VM.rn.setSize(w, h, false);
+  VM.cam.aspect = w/h;
+  // keep the gun in frame on wide/short screens by widening the fov a little
+  VM.cam.fov = h>w ? 52 : 46;
+  VM.cam.updateProjectionMatrix();
+}
+
+function vmEquip(which, instant){
+  if(!VM.ready) return;
+  const slot = VM.slot[which] || VM.slot.rifle || Object.values(VM.slot)[0];
+  if(!slot) return;
+  if(VM.cur && VM.cur !== slot) VM.rig.remove(VM.cur.root);
+  VM.cur = slot;
+  VM.rig.add(slot.root);
+  VM.mixer = new VM.T.AnimationMixer(slot.root);
+  VM.act = {};
+  for(const [k,c] of Object.entries(slot.clips)){
+    const a = VM.mixer.clipAction(c);
+    if(k==='idle'){ a.setLoop(VM.T.LoopRepeat, Infinity); a.play(); }
+    else { a.setLoop(VM.T.LoopOnce, 1); a.clampWhenFinished = false; }
+    VM.act[k] = a;
+  }
+  VM.mixer.addEventListener('finished', e=>{
+    if(VM.act.idle && e.action !== VM.act.idle) VM.act.idle.reset().fadeIn(0.14).play();
+  });
+  if(!instant) vmPlay('draw', 1.1);
+}
+
+function vmPlay(name, speed){
+  const a = VM.act && VM.act[name]; if(!a) return;
+  if(VM.act.idle && a !== VM.act.idle) VM.act.idle.fadeOut(0.06);
+  a.stop(); a.reset();
+  a.setEffectiveTimeScale(speed||1); a.setEffectiveWeight(1);
+  a.fadeIn(0.04).play();
+}
+
+function vmShoot(){
+  if(!VM.ready) return;
+  vmPlay('fire', W().key==='pistol' ? 1 : 1.5);
+  // the baked clip already carries most of the kick; keep the additive part small
+  const hard = W().key==='pistol' ? 1.6 : 1;
+  VM.vel.p += 0.028*hard; VM.vel.r += 0.042*hard;
+  VM.flash.material.opacity = 1;
+  VM.flash.rotation.z = Math.random()*6.283;
+  VM.light.intensity = 3.2;
+  VM.flashT = now();
+}
+function vmReload(){ if(VM.ready) vmPlay('reload', 1); }
+
+function vmFrame(dt){
+  if(!VM.ready || !VM.cur) return;
+  const t = dt/1000;
+  if(VM.mixer) VM.mixer.update(t);
+
+  // spring-return recoil, applied on top of the baked animation
+  VM.vel.p += (0 - VM.kick.p) * 46 * t; VM.vel.p *= Math.pow(0.0023, t);
+  VM.vel.r += (0 - VM.kick.r) * 46 * t; VM.vel.r *= Math.pow(0.0023, t);
+  VM.kick.p += VM.vel.p * t * 12; VM.kick.r += VM.vel.r * t * 12;
+
+  // sway trails the device tilt so the gun feels attached to the room
+  VM.sway.x += (VM.want.x - VM.sway.x) * Math.min(1, t*7);
+  VM.sway.y += (VM.want.y - VM.sway.y) * Math.min(1, t*7);
+  VM.bob += t * (S.trig ? 5.5 : 2.2);
+
+  const cfg = VM.cur.cfg;
+  VM.ads += ((S.lock?1:0) - VM.ads) * Math.min(1, t*6);
+  const z = cfg.z + VM.kick.p*0.55;
+  const hH = Math.abs(z) * Math.tan(VM.cam.fov*Math.PI/360);
+  const hW = hH * VM.cam.aspect;
+  const L  = cfg.len * (1 - VM.ads*0.05);
+  VM.cur.root.scale.setScalar(L);
+  VM.flash.position.copy(VM.cur.muzzle).multiplyScalar(L);
+  VM.light.position.copy(VM.flash.position);
+  VM.flash.scale.setScalar(L * (0.75 + Math.random()*0.35));
+  const fx = cfg.hip[0] + (cfg.ads[0]-cfg.hip[0])*VM.ads;
+  const fy = cfg.hip[1] + (cfg.ads[1]-cfg.hip[1])*VM.ads;
+
+  VM.rig.position.set(
+    hW*fx - VM.sway.x*hW*0.16,
+    hH*fy - VM.sway.y*hH*0.12 + Math.sin(VM.bob)*hH*0.014 + VM.kick.p*0.22,
+    z
+  );
+  VM.rig.rotation.set(
+    cfg.pitch + VM.kick.r*0.9 + VM.sway.y*0.05 + Math.sin(VM.bob*0.5)*0.004,
+    cfg.yaw*(1-VM.ads) - VM.sway.x*0.07,
+    VM.sway.x*0.03 + Math.sin(VM.bob*0.33)*0.006
+  );
+
+  let fa = 1 - (now()-VM.flashT)/70;
+  if(!(fa>0)) fa = 0;                       // also catches NaN
+  VM.flash.material.opacity = fa;
+  VM.light.intensity = fa*3.4;
+  if(fa>0) VM.flash.lookAt(VM.cam.position);
+
+  VM.rn.render(VM.sc, VM.cam);
+}
+
+
+/* ================= BLOOD, INCOMING FIRE, HAPTICS ================= */
+const BLOOD = { hot:'#C8131F', mid:'#8E0A14', dark:'#4D0309', mist:'rgba(150,12,24,.55)' };
+
+/* Impact on a person reads as blood instead of the gold energy burst: a fast
+   spray cone, droplets that fall under gravity, and a stain that lingers. */
+function addBlood(x, y, fig, heavy){
+  const u = fxUnit(), parts = [], N = heavy ? 20 : 12;
+  for(let i=0;i<N;i++){
+    const a = Math.random()*6.283, v = (0.6 + Math.random()*2.3) * u * (heavy?1.45:1);
+    parts.push({ vx:Math.cos(a)*v, vy:Math.sin(a)*v - u*0.6,
+                 r:(0.3 + Math.random()*0.95) * u * 0.46, w:0.55+Math.random()*0.9 });
+  }
+  S.fx.push({ k:'blood', t:now(), x, y, parts, heavy:!!heavy,
+              seed:Math.random()*6.283, silo: fig && fig.fill ? fig.fill : null });
+}
+
+/* Where is this player on my screen right now? Body mode gives a silhouette,
+   tape mode a tracked colour blob; without either we cannot place their shot. */
+function findOnScreen(pid){
+  for(const fg of AI.figs){
+    if(fg.p && fg.p.id===pid && fg.nb){
+      const [x0,y0] = videoToScreen(fg.nb.x, fg.nb.y);
+      const [x1,y1] = videoToScreen(fg.nb.x+fg.nb.w, fg.nb.y+fg.nb.h);
+      return { x:(x0+x1)/2, y:y0 + (y1-y0)*0.30 };
+    }
+  }
+  const p = S.players.get(pid);
+  if(p && S.track){
+    const tr = S.track[p.band];
+    if(tr && now()-tr.t < 700) return { x:tr.x, y:tr.y };
+  }
+  return null;
+}
+
+/* Bearing to a player when GPS has both of us (field mode only). */
+function bearingOnScreen(pid){
+  if(S.mode!=='field' || !S.pos) return null;
+  const p = S.players.get(pid);
+  if(!p || !p.lat) return null;
+  return ((bearing(S.pos, p) - S.heading) * Math.PI/180);
+}
+
+function remoteShot(d){
+  if(d.by === S.me.id) return;
+  const sh = S.players.get(d.by);
+  const col = colorOf(sh);
+  const u = fxUnit(), from = findOnScreen(d.by);
+  const hitMe = d.hit === S.me.id;
+
+  if(from){
+    let tx, ty;
+    if(hitMe){                                   // aimed at me: comes past the lens
+      tx = VW()/2 + (Math.random()*2-1)*u*9;
+      ty = VH() + u*8;
+    } else {
+      const to = d.hit ? findOnScreen(d.hit) : null;
+      if(to){ tx = to.x; ty = to.y; }
+      else {
+        const a = Math.atan2(VH()/2 - from.y, VW()/2 - from.x) + (Math.random()*0.5-0.25);
+        tx = from.x + Math.cos(a)*u*60; ty = from.y + Math.sin(a)*u*60;
+      }
+      if(to && d.hit) addBlood(to.x, to.y, AI.figs.find(f=>f.p&&f.p.id===d.hit), false);
+    }
+    S.fx.push({ k:'beam', t:now(), col, glow:col, mid:col, remote:true, hit:false,
+                ox:from.x, oy:from.y, x:tx, y:ty });
+    S.fx.push({ k:'mz', t:now(), col, x:from.x, y:from.y });
+    return;
+  }
+
+  // shooter not on screen: show where the shot came from, if we can tell
+  if(!hitMe) return;
+  let ang = bearingOnScreen(d.by);
+  if(ang == null) ang = null;
+  S.fx.push({ k:'incoming', t:now(), col, ang });
+  if(ang != null){
+    const r = Math.min(VW(), VH())*0.62;
+    const sx = VW()/2 + Math.sin(ang)*r, sy = VH()/2 - Math.cos(ang)*r;
+    S.fx.push({ k:'beam', t:now(), col, glow:col, mid:col, remote:true, hit:false,
+                ox:sx, oy:sy, x:VW()/2 + (Math.random()*2-1)*u*9, y:VH() + u*8 });
+  }
+}
+
+/* ---------------- haptics ----------------
+   navigator.vibrate covers Android. iOS Safari has no Vibration API at all, so
+   the fallback leans on the haptic a `switch` checkbox fires on iOS 17.4+. */
+const HAPT = { api:false, sw:null, ios:false };
+(function(){
+  try{
+    HAPT.api = typeof navigator.vibrate === 'function';
+    HAPT.ios = ('switch' in HTMLInputElement.prototype);
+    if(!HAPT.api && HAPT.ios){
+      const el = document.createElement('input');
+      el.type = 'checkbox'; el.setAttribute('switch','');
+      el.setAttribute('aria-hidden','true'); el.tabIndex = -1;
+      el.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      document.body.appendChild(el); HAPT.sw = el;
+    }
+  }catch(e){}
+})();
+const BUZZ = { shot:[9], hit:[30,40,30], head:[20,28,20,28,52], down:[80,70,140], tag:[14,44,14] };
+function buzz(p){
+  const pat = typeof p === 'string' ? (BUZZ[p]||BUZZ.shot) : p;
+  // checked per call, not cached: some browsers expose vibrate late
+  if(typeof navigator.vibrate === 'function'){
+    try{ if(navigator.vibrate(pat)) return; }catch(e){}
+    return;
+  }
+  if(!HAPT.sw) return;
+  const pulses = Math.max(1, Math.ceil((Array.isArray(pat)?pat.length:1)/2));
+  let i = 0;
+  const tick = ()=>{ if(i++ >= pulses) return;
+    try{ HAPT.sw.checked = !HAPT.sw.checked; HAPT.sw.dispatchEvent(new Event('change')); }catch(e){}
+    setTimeout(tick, 70); };
+  tick();
+}
+
+/* ---------------- gore layer ----------------
+   Drawn on its own canvas so the camera feed underneath can be desaturated
+   with a CSS filter while the blood on the "lens" stays sharp. */
+const goreCv = $('#goreCv'), gctx = goreCv && goreCv.getContext('2d');
+let goreDrips = [], goreBlobs = [], goreLevel = 0, goreDown = false;
+function goreSpawn(n, big){
+  const w = VW(), h = VH(), u = fxUnit();
+  for(let i=0;i<n;i++){
+    const x = Math.random()*w, y = Math.random()*h*(big?0.85:0.6);
+    const r = (big ? 1.4 + Math.random()*3.4 : 0.8 + Math.random()*1.9) * u;
+    goreBlobs.push({ x, y, r, a:0.55 + Math.random()*0.4, t:now(),
+                     sq:0.6 + Math.random()*0.8, rot:Math.random()*6.283 });
+    if(Math.random() < (big?0.8:0.45))
+      goreDrips.push({ x, y, len:0, max:(3+Math.random()*16)*u, w:r*(0.22+Math.random()*0.3),
+                       v:(0.5+Math.random()*1.6)*u, a:0.5+Math.random()*0.4 });
+  }
+  if(goreBlobs.length > 90) goreBlobs.splice(0, goreBlobs.length-90);
+  if(goreDrips.length > 70) goreDrips.splice(0, goreDrips.length-70);
+}
+function goreSet(level, down){
+  goreLevel = level; goreDown = !!down;
+  const g = $('#gore'); if(!g) return;
+  g.classList.toggle('on', level > 0 && !down);
+  g.classList.toggle('down', !!down);
+  g.style.setProperty('--gshade', down ? 1 : (level*0.75).toFixed(2));
+  if(!level && !down){ goreDrips = []; goreBlobs = []; if(gctx) gctx.clearRect(0,0,goreCv.width,goreCv.height); }
+}
+function goreFrame(dt){
+  if(!gctx) return;
+  const dpr = Math.min(2, devicePixelRatio||1), w = VW(), h = VH();
+  if(goreCv.width !== Math.round(w*dpr)){
+    goreCv.width = Math.round(w*dpr); goreCv.height = Math.round(h*dpr);
+    goreCv.style.width = w+'px'; goreCv.style.height = h+'px';
+  }
+  gctx.setTransform(dpr,0,0,dpr,0,0);
+  gctx.clearRect(0,0,w,h);
+  if(!goreLevel && !goreDown) return;
+  const t = dt/1000;
+
+  gctx.globalCompositeOperation = 'source-over';
+  for(const b of goreBlobs){
+    const age = (now()-b.t)/1000;
+    gctx.globalAlpha = b.a * Math.min(1, age*4) * (goreDown ? 1 : goreLevel);
+    const g = gctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, BLOOD.mid); g.addColorStop(.6, BLOOD.dark); g.addColorStop(1, 'rgba(40,2,4,0)');
+    gctx.save(); gctx.translate(b.x, b.y); gctx.rotate(b.rot); gctx.scale(1, b.sq);
+    gctx.fillStyle = g; gctx.beginPath(); gctx.arc(0, 0, b.r, 0, 7); gctx.fill();
+    gctx.restore();
+  }
+  for(const d of goreDrips){
+    if(d.len < d.max) d.len += d.v * t * 16;
+    gctx.globalAlpha = d.a * (goreDown ? 1 : goreLevel) * 0.9;
+    const g = gctx.createLinearGradient(d.x, d.y, d.x, d.y+d.len);
+    g.addColorStop(0, BLOOD.dark); g.addColorStop(1, 'rgba(60,2,6,0)');
+    gctx.strokeStyle = g; gctx.lineWidth = d.w; gctx.lineCap = 'round';
+    gctx.beginPath(); gctx.moveTo(d.x, d.y); gctx.lineTo(d.x, d.y+d.len); gctx.stroke();
+    gctx.globalAlpha *= 0.8;
+    gctx.fillStyle = BLOOD.dark;
+    gctx.beginPath(); gctx.arc(d.x, d.y+d.len, d.w*0.75, 0, 7); gctx.fill();
+  }
+  if(goreDown){                       // slow heartbeat pulse while you are down
+    const p = 0.5 + 0.5*Math.sin(now()/420);
+    gctx.globalAlpha = 0.14 + p*0.16;
+    const g = gctx.createRadialGradient(w/2, h/2, Math.min(w,h)*0.18, w/2, h/2, Math.max(w,h)*0.72);
+    g.addColorStop(0,'rgba(120,0,8,0)'); g.addColorStop(1,'rgba(120,0,8,1)');
+    gctx.fillStyle = g; gctx.fillRect(0,0,w,h);
+  }
+  gctx.globalAlpha = 1;
+}
 
 /* ---------------- input ---------------- */
 function trigDown(e){
@@ -2219,7 +2822,7 @@ $('#btnDiag').onclick = ()=>{ S.diag=!S.diag; paintDiag(); };
 function swapWeapon(to){
   S.weapon = to || (S.weapon==='rifle' ? 'pistol' : 'rifle');
   S.ammo=W().mag; S.reloading=false; S.burst=0;
-  paintAmmo(); paintWeapon();
+  paintAmmo(); paintWeapon(); vmEquip(S.weapon);
 }
 function paintWeapon(){
   const n=$('#wpName'); if(n) n.textContent=W().name;
@@ -2241,10 +2844,10 @@ addEventListener('keydown', e=>{ if(!S.started) return;
   if(e.code==='Space'){ e.preventDefault(); S.trig=true; fire(); } if(e.key==='r') reload(); });
 addEventListener('keyup', e=>{ if(e.code==='Space') S.trig=false; });
 addEventListener('orientationchange', ()=>{ setTimeout(()=>{ sizeSilo(); paintAmmo(); }, 250); });
-addEventListener('resize', ()=>{ sizeSilo(); });
+addEventListener('resize', ()=>{ sizeSilo(); vmResize(); });
 applyLang();
 paintRoster();
 
+
 </script>
 </body></html>
-
