@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="150 128 724 768">
+<defs>
+<radialGradient id="bg" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16384a"/><stop offset=".55" stop-color="#0b1722"/><stop offset="1" stop-color="#05080d"/></radialGradient>
+<linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9d9e6"/></linearGradient>
+<linearGradient id="r" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb6c8"/><stop offset="1" stop-color="#5f8aa0"/></linearGradient>
+<filter id="g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="16"/></filter>
+</defs>
+
+<g id="mark">
+ <g fill="none" stroke="#3FE0FF" stroke-width="34" stroke-linejoin="round" stroke-linecap="butt">
+  <path id="o" d="M412 150H352L170 332V430M170 594V692L352 874H412M612 874H672L854 692V594M854 430V332L672 150H612" opacity=".55" filter="url(#g)"/>
+  <path d="M412 150H352L170 332V430M170 594V692L352 874H412M612 874H672L854 692V594M854 430V332L672 150H612"/>
+ </g>
+ <!-- wolf pup, two-tone facets -->
+ <path fill="url(#l)" d="M512 392L438 356L322 246L300 470L262 556L372 640L436 742L512 786Z"/>
+ <path fill="url(#r)" d="M512 392L586 356L702 246L724 470L762 556L652 640L588 742L512 786Z"/>
+ <path fill="#0d2230" d="M350 322L416 384L346 440Z"/><path fill="#0a1a26" d="M674 322L608 384L678 440Z"/>
+ <path fill="#ffffff" d="M512 560L456 660L512 786Z"/><path fill="#c5dde8" d="M512 560L568 660L512 786Z"/>
+ <path fill="#0b1722" d="M462 676H562L540 724L512 742L484 724Z"/>
+ <path fill="#0b1722" d="M352 496L478 552L462 592L392 578Z"/>
+ <path fill="#FFB52E" d="M380 516L462 553L452 578L404 568Z"/>
+ <!-- right eye is the sight: a hot dot -->
+ <circle cx="608" cy="548" r="60" fill="#FF2E4D" opacity=".55" filter="url(#g)"/>
+ <circle cx="608" cy="548" r="50" fill="#0b1722"/><circle cx="608" cy="548" r="35" fill="none" stroke="#FF3B57" stroke-width="13"/><circle cx="608" cy="548" r="13" fill="#fff"/>
+ <path stroke="#FF3B57" stroke-width="13" d="M608 474V512M608 584V622M534 548H572M644 548H682"/>
+</g>
+</svg>
