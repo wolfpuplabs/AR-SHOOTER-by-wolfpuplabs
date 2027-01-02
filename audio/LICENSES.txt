@@ -43,3 +43,13 @@ bgm.mp3
 Rendered with the FluidR3 GM soundfont by Frank Wen (MIT).
 
 3D models are credited on the game's setup screen.
+
+3D materials
+============
+rifle.glb, pistol.glb, drone.glb and zombie.glb were re-textured. Photographed
+surfaces come from ambientCG (CC0): Metal002, Metal009, Metal027, Metal046A,
+PaintedMetal004, Plastic012B, Rubber004, Leather026, Fabric066.
+Skin colour and pores come from "Infinite, 3D Head Scan" by Lee Perry-Smith,
+CC BY 3.0, based on a work at www.triplegangers.com. Changes: cropped and tiled.
+crate-ammo.glb ("Ammo Box"), crate-medkit.glb ("Medical Box") and light.hdr
+("Monochrome Studio 02") come from Poly Haven (CC0). Resized.
