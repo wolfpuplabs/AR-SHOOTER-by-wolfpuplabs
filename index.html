@@ -743,6 +743,15 @@ html.lite .round.live{box-shadow:none}
 
 #coWays{display:flex;gap:6px;margin-bottom:9px} #coWays[hidden]{display:none} #coWays .mini{flex:1;padding:9px 4px;font-size:.76rem;white-space:nowrap} #coWays .mini[aria-pressed="true"],.coway .mini[aria-pressed="true"]{border-color:#5CFF9D;color:#04121b;background:#5CFF9D}
 @media (orientation:landscape) and (max-height:480px){#coPanel:not([hidden]){width:min(600px,calc(100vw - 20px));display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center;text-align:left;padding:8px 12px} #coWays{grid-column:1/-1;margin-bottom:6px} #coWays .mini{padding:7px 4px} #coPanel>b{grid-column:1;font-size:.9rem} #coPanel>p{grid-column:1;margin:2px 0 0} #coPanel .prerow{grid-column:2;grid-row:2/4} #coWays[hidden]~.prerow{grid-row:1/3} #coPanel .btn{min-width:120px;min-height:46px;padding:7px 14px}}
+
+#coBox{position:absolute;inset:0;width:100%;height:100%;pointer-events:none} #coBox[hidden]{display:none} #coBox polygon{fill:none;stroke:#FFC23D;stroke-width:3;stroke-dasharray:14 9;filter:drop-shadow(0 0 2px #000)} #coBox.see polygon{stroke:#5CFF9D;stroke-dasharray:none}
+#ar.shoot #vm,#ar.shoot #scope{opacity:0}
+#coImg{margin:0 0 9px;display:flex;align-items:center;justify-content:center;gap:10px} #coImg[hidden],#imThumb[hidden],#imRow[hidden]{display:none} #imThumb{width:58px;height:58px;object-fit:cover;border:1px solid rgba(255,255,255,.5)}
+#imRow{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%} #imRow .mini{padding:9px 6px;font-size:.78rem} #imRow .mini[aria-pressed="true"]{background:rgba(92,255,157,.18);border-color:#5CFF9D;color:#5CFF9D} #imSize{grid-column:1/-1;width:100%;height:28px;margin:0;padding:0;accent-color:#FFC23D;background:none;border:0;min-height:0}
+#coWays{flex-wrap:wrap} #coWays .mini{min-width:0}
+@media (orientation:portrait) and (max-width:520px){#coWays{display:grid;grid-template-columns:1fr 1fr}}
+@media (orientation:landscape) and (max-height:480px){#coPanel:not([hidden]) #coImg{grid-column:1;margin:4px 0 0;justify-content:flex-start} #coPanel:not([hidden]) #imThumb{width:40px;height:40px} #coPanel:not([hidden]) .prerow{grid-row:2/5}
+ #coPanel.side:not([hidden]){left:auto;right:max(10px,env(safe-area-inset-right));bottom:10px;transform:none;width:236px;display:block;text-align:center} #coPanel.side #coWays{display:grid;grid-template-columns:1fr 1fr;gap:5px} #coPanel.side>p{margin:3px 0 7px} #coPanel.side #coImg{margin:0 0 7px} #coPanel.side .prerow{gap:7px} #coPanel.side .btn{min-width:0;flex:1.3;padding:7px 8px;font-size:.86rem} #coPanel.side #coAlt{flex:1;padding:11px 4px}}
 </style>
 </head>
 <body data-scr="s-home">
@@ -764,6 +773,7 @@ html.lite .round.live{box-shadow:none}
   <canvas id="silo"></canvas>
   <div id="fx"></div>
   <div id="pan"></div>
+  <svg id="coBox" hidden><polygon points=""/></svg>
   <div id="ret">
     <svg viewBox="0 0 80 80">
       <g class="hair">
@@ -848,6 +858,7 @@ html.lite .round.live{box-shadow:none}
     <div id="coPanel" hidden>
       <div id="coWays" hidden></div>
       <b>Line up</b><p></p>
+      <div id="coImg" hidden><img id="imThumb" alt="" hidden><div id="imRow"><button class="mini" data-f="0">Upright</button><button class="mini" data-f="1">On floor</button><input type="range" id="imSize" min="18" max="80" value="42" aria-label="Size"></div><input type="file" id="imFile" accept="image/*" hidden></div>
       <div class="prerow"><span id="coCount" class="mono"></span><button class="mini" id="coAlt" hidden></button><button class="btn" id="coReady">Ready</button></div>
     </div>
     <button id="btnRevive" hidden></button>
@@ -905,7 +916,7 @@ html.lite .round.live{box-shadow:none}
     <img class="lg" src="home/mark.svg" alt="" width="724" height="768">
     <img class="ti" src="home/title.webp" alt="" width="1150" height="410">
     <p data-i18n="hTag">Laser tag through your phone camera</p>
-    <small>By WolfPup Labs · v2.3</small>
+    <small>By WolfPup Labs · v2.4</small>
   </div>
   <nav class="hnav">
     <button class="hb res" id="hResume" hidden><i></i><i></i><span></span></button>
@@ -1266,10 +1277,12 @@ const I18N_PAD={
 const I18N_CO={
  en:{mode_coop:'CO-OP ZOMBIE', note_coop:'Hold off the horde as one squad, spread out or back to back. 2 to 5 players.', mCoop:'Co-op zombie', mCoopD:'One squad vs the horde.',
   cpWay:'How you line up', way_two:'2 floor points', way_mark:'Printed marker', way_quick:'Same spot', wayS_two:'Stand anywhere. Pick two floor marks about 2 m apart.', wayS_mark:'One sheet on the floor. Look at it again after you move.', wayS_quick:'Quickest. Everyone stands close together.', cpA:'Point A', cpB:'Point B', cpOk:'You are on the map', cpAHost:'Agree on two floor marks about 2 m apart, like rug corners. Aim at the first.', cpAHint:'Aim at the first floor mark the squad agreed on.', cpBHint:'Now the second mark. Same order for everyone.', cpBAgain:'Direction fixed. Aim at B too if you have moved.', cpOkHint:'Look at your teammates: each name should float above the right person.', cpSetA:'Set A', cpSetB:'Set B', cpRedo:'Redo', cpEnough:'Done', cpLow:'Aim lower, at the floor.', cpFar:'Too far. Step closer or pick a nearer mark.', cpNear:'A and B are too close. Pick marks about 2 m apart.', cpDiff:'Your A and B do not match the host. Start again from A.', cpMark:'Find the marker', cpMarkHint:'Aim at the sheet on the floor, from 1 to 3 m away.', cpHold:'Found it. Hold still.', cpHoldB:'Reading…', cpFind:'Searching…', cpMarkOk:'Names should float above the right person. Moved? Just look at the sheet again.', cpPrint:'Get the sheet (PDF)',
+  way_img:'Your photo', wayS_img:'The host photographs a flat picture: a road sign, a poster, a rug. Everyone looks at it. The photo only goes to the players in this arena.', imTitle:'Photograph a picture', imShotW:'Stand straight in front. Fill the frame with the sign or poster.', imShotF:'Aim down at the picture on the floor and fill the frame.', imGo:'Take photo', imPick:'From gallery', imNew:'New photo', imWall:'Upright', imFloor:'On floor', imPlain:'Too plain to recognise. Pick a picture with more detail.', imLevel:'Hold the phone more level.', imBad:'That file could not be opened.', cpStill:'Hold the phone still.', imWait:'Waiting for the photo', imWaitH:'The host is choosing a picture.', imFindT:'Look at the picture', imFindH:'Aim at the same picture in the room, 1 to 4 m away.', imSide:'Almost. Take a step to the side.', imBaseT:'How far is it?', imBaseH:'Aim at the floor right below the picture.', imBaseB:'Set', imUnder:'Aim at the floor straight below the picture.', imSized:'The picture is about {0} cm wide, {1} m away. If that is far off, take a new photo and aim at the floor again.', imOkHint:'Names should float above the right person. Moved? Look at the picture again.',
   coWaitFor:'Waiting for: {0}', coAllIn:'Everyone is ready.', verGuest:'{0} runs another version of the game. Reload the page on that phone.', verHost:'You and the host run different versions. Reload the page on both.',
   coTitle:'Line up', coHint:'Stand close, back to back. Everyone aims at the SAME object, then taps the button.', coSet:'Set direction', coAlignBtn:'Align direction', coSquad:'SQUAD', coWait:'Wait for a teammate to revive you', coRevive:'HOLD TO REVIVE {0}', coReviving:'REVIVING {0}', bStartCoop:'Cover each other', coStage:'Stage reached', coTeamKills:'Squad kills', coHintHost:'Pick a difficulty, then start when everyone is in.'},
  id:{mode_coop:'CO-OP ZOMBIE', note_coop:'Tahan serbuan zombie sebagai satu tim, menyebar atau saling membelakangi. 2 sampai 5 pemain.', mCoop:'Co-op zombie', mCoopD:'Satu tim lawan zombie.',
   cpWay:'Cara menyamakan posisi', way_two:'2 titik lantai', way_mark:'Marker cetak', way_quick:'Satu tempat', wayS_two:'Boleh berdiri terpisah. Pilih dua tanda di lantai, jarak sekitar 2 m.', wayS_mark:'Satu lembar di lantai. Habis pindah, lihat lagi lembarnya.', wayS_quick:'Paling cepat. Semua berdiri rapat.', cpA:'Titik A', cpB:'Titik B', cpOk:'Posisimu terkunci', cpAHost:'Sepakati dua tanda di lantai, jarak sekitar 2 m, misalnya sudut karpet. Bidik yang pertama.', cpAHint:'Bidik tanda pertama yang disepakati tim.', cpBHint:'Sekarang tanda kedua. Urutannya sama untuk semua.', cpBAgain:'Arah sudah lurus. Bidik B juga kalau kamu pindah tempat.', cpOkHint:'Lihat temanmu: namanya harus muncul di atas orang yang benar.', cpSetA:'Kunci A', cpSetB:'Kunci B', cpRedo:'Ulangi', cpEnough:'Selesai', cpLow:'Bidik lebih rendah, ke lantai.', cpFar:'Terlalu jauh. Mendekat atau pilih tanda yang lebih dekat.', cpNear:'A dan B terlalu dekat. Pilih yang jaraknya sekitar 2 m.', cpDiff:'A dan B kamu beda dengan punya host. Ulangi dari A.', cpMark:'Cari marker', cpMarkHint:'Arahkan ke lembar di lantai, dari jarak 1 sampai 3 m.', cpHold:'Ketemu. Tahan sebentar.', cpHoldB:'Membaca…', cpFind:'Mencari…', cpMarkOk:'Nama teman harus muncul di atas orangnya. Habis pindah? Lihat lagi lembarnya.', cpPrint:'Ambil lembar (PDF)',
+  way_img:'Foto sendiri', wayS_img:'Host memotret gambar datar: rambu, poster, motif karpet. Semua pemain melihat ke situ. Fotonya hanya dikirim ke pemain di arena ini.', imTitle:'Foto gambarnya', imShotW:'Berdiri lurus di depannya. Penuhi bingkai dengan rambu atau poster.', imShotF:'Arahkan ke gambar di lantai dan penuhi bingkainya.', imGo:'Ambil foto', imPick:'Dari galeri', imNew:'Ganti foto', imWall:'Tegak', imFloor:'Di lantai', imPlain:'Terlalu polos untuk dikenali. Pilih gambar yang lebih ramai.', imLevel:'Pegang HP lebih tegak.', imBad:'File itu tidak bisa dibuka.', cpStill:'Tahan HP supaya diam.', imWait:'Menunggu foto', imWaitH:'Host sedang memilih gambar.', imFindT:'Lihat gambarnya', imFindH:'Arahkan ke gambar yang sama di ruangan, jarak 1 sampai 4 m.', imSide:'Hampir. Geser selangkah ke samping.', imBaseT:'Seberapa jauh?', imBaseH:'Bidik lantai tepat di bawah gambar.', imBaseB:'Kunci', imUnder:'Bidik lantai yang lurus di bawah gambar.', imSized:'Lebar gambar sekitar {0} cm, jaraknya {1} m. Kalau meleset jauh, ganti foto dan bidik lantainya lagi.', imOkHint:'Nama teman harus muncul di atas orangnya. Habis pindah? Lihat lagi gambarnya.',
   coWaitFor:'Menunggu: {0}', coAllIn:'Semua sudah siap.', verGuest:'{0} memakai versi game yang beda. Refresh halaman di HP itu.', verHost:'Versi game kamu beda dengan host. Refresh halaman di kedua HP.',
   coTitle:'Samakan arah', coHint:'Berdiri rapat saling membelakangi. Semua bidik benda yang SAMA, lalu tekan tombol.', coSet:'Set arah', coAlignBtn:'Samakan arah', coSquad:'TIM', coWait:'Tunggu teman menghidupkanmu', coRevive:'TAHAN UNTUK REVIVE {0}', coReviving:'MENGHIDUPKAN {0}', bStartCoop:'Saling jaga', coStage:'Stage tercapai', coTeamKills:'Total kill tim', coHintHost:'Pilih tingkat kesulitan, lalu mulai kalau semua sudah masuk.'}
 };
@@ -1680,7 +1693,7 @@ $('#roster').addEventListener('click', e=>{ const b=e.target.closest('.team'); i
 const RELAYS = window.AR_RELAYS || ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const PEER_OPT = window.AR_PEER || { config:{ iceServers:[
   { urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478'] } ] } };      // PeerJS' own TURN servers are gone; the relay road covers for them
-const BUILD='2.3';
+const BUILD='2.4';
 function sameBuild(v, name){ if(v!==BUILD) toast(name?T('verGuest',name):T('verHost'), 9000); }
 const QUIET=9000, KEEP=120000;                    // silent this long = marked; this long = gone
 const STALE=2600;                                 // the direct road missed two beats: use the other one, now
@@ -1926,6 +1939,8 @@ function handle(d){
       paintRoster(); if(S.started) paintScore(); break; }
     case 'start': if(DIFF[d.diff]) S.coDiff=d.diff; if(WAYS.includes(d.way)) S.coWay=d.way; setMode(d.mode); startRound(); break;
     case 'codiff': if(DIFF[d.diff] && !S.isHost){ S.coDiff=d.diff; coopWay(d.way); paintRoster(); } break;
+    case 'mimg': if(!S.isHost) imGot(d); break;
+    case 'mreq': if(S.isHost) imSend(); break;
     case 'pose': { const p=S.players.get(d.id); if(p && d.id!==S.me.id && isFinite(d.x) && isFinite(d.z)){ p.pos={x:clampN(d.x,-30,30),z:clampN(d.z,-30,30)}; if(d.s>.5 && !S.isHost && S.coS!==d.s){ S.coS=d.s; if(S.coWay==='two' && CP.done){ const e=placeTwo(); if(e && !S.ready){ CP.A=CP.B=null; CP.done=false; CP.say=e; } } } } break; }
     case 'zs': if(coGuest() && S.started){ S.coSnap=d; if(d.live && S.phase!=='live' && S.ready && !S.counting) beginCountdown(); } break;
     case 'zhit': if(coHost() && S.started) coopDamage(d.id, d.dmg, !!d.head, d.by); break;
@@ -3983,7 +3998,7 @@ function coopOver(tell){
    A zombie is then angle + distance around the player it hunts, and all phones draw
    it on the same spot of the real floor. The gyro still does all the turning; a
    sheet that comes into view again corrects both place and drift. */
-const WAYS=['two','mark','quick'], MARKS=[{code:'0101010010011011',size:.17},{code:'0010101011101000',size:.25}];
+const WAYS=['two','mark','img','quick'], MARKS=[{code:'0101010010011011',size:.17},{code:'0010101011101000',size:.25}];
 S.coWay=WAYS.includes(store.get('coway'))?store.get('coway'):'two'; S.coS=null;
 const CP={ A:null, B:null, h:0, done:false, hist:[], t:0, seen:0, miss:0, say:'', tags:new Map(), rings:null, sent:0, cv:null };
 const rotXZ=(v,f)=>{ const c=Math.cos(f), s=Math.sin(f); return [v[0]*c+v[1]*s, -v[0]*s+v[1]*c]; };
@@ -4054,20 +4069,165 @@ function markPlace(M,W,H){
   const c=[0,1].map(i=>(F[0][i]+F[1][i]+F[2][i]+F[3][i])/4), ux=F[0][0]+F[1][0]-F[3][0]-F[2][0]+ (F[1][1]-F[0][1]+F[2][1]-F[3][1]), uz=F[0][1]+F[1][1]-F[3][1]-F[2][1]-(F[1][0]-F[0][0]+F[2][0]-F[3][0]);      // both pairs of sides vote on the direction
   return { h:MARKS[M.id].size/mean, c, off:Math.atan2(-ux,-uz), id:M.id, t:now() };
 }
-function markLook(){
-  const v=ROOM.src||$('#cam'), vw=v.videoWidth||v.width, vh=v.videoHeight||v.height; if(!vw || (v.readyState!=null&&v.readyState<2)) return null;
-  const k=Math.min(1,(PERF.lite?800:1100)/Math.max(vw,vh)), W=Math.round(vw*k), H=Math.round(vh*k); if(!CP.cv) CP.cv=document.createElement('canvas'); if(CP.cv.width!==W||CP.cv.height!==H){ CP.cv.width=W; CP.cv.height=H; CP.x=CP.cv.getContext('2d',{willReadFrequently:true}); }
-  let d; try{ CP.x.drawImage(v,0,0,W,H); d=CP.x.getImageData(0,0,W,H).data; }catch(e){ return null; } const g=CP.g&&CP.g.length===W*H?CP.g:(CP.g=new Uint8Array(W*H)); for(let i=0,j=0;j<g.length;i+=4,j++) g[j]=(d[i]*77+d[i+1]*151+d[i+2]*28)>>8;
-  const M=markFind(g,W,H); return M?markPlace(M,W,H):null;
+function markLook(){ const G=grabGray(), M=G&&markFind(G.g,G.W,G.H); return M?markPlace(M,G.W,G.H):null; }
+/* ---- any flat picture as the marker ----
+   The host photographs something flat: a road sign, a poster, a rug. Corners in that
+   photo get a 256-bit fingerprint at several sizes and slants. A phone looks for the
+   same fingerprints, lets the matches vote for where the middle is, then slides small
+   pieces of the photo over the camera picture until they fit to a fraction of a pixel.
+   The gyro already knows which way is down, so only four numbers are left to solve:
+   where it is, and which way it faces. */
+const IM={ g:null, W:256, H:256, floor:false, w:0, Y:0, id:'', url:'', mip:null, pts:null, vars:null, vw:0, pairs:null, parts:null, ask:0, last:null, wide:1 };
+function imMip(g,W,H){ const L=[{g,W,H}]; while(W>20&&H>20&&L.length<6){ const w=W>>1,h=H>>1,o=new Float32Array(w*h); for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const i=y*2*W+x*2; o[y*w+x]=(g[i]+g[i+1]+g[i+W]+g[i+W+1])/4; } L.push({g:o,W:w,H:h}); g=o; W=w; H=h; } return L; }
+function imPx(l,x,y){ const W=l.W,H=l.H,g=l.g; x=x<0?0:x>W-1.001?W-1.001:x; y=y<0?0:y>H-1.001?H-1.001:y; const i=x|0,j=y|0,u=x-i,v=y-j,o=j*W+i; return (g[o]*(1-u)+g[o+1]*u)*(1-v)+(g[o+W]*(1-u)+g[o+W+1]*u)*v; }
+function imCorners(g,W,H,max,cell,edge){
+  const n=W*H, a=new Float32Array(n), b=new Float32Array(n), c=new Float32Array(n), S=new Float32Array(n);
+  for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++){ const i=y*W+x, u=g[i+1]-g[i-1], v=g[i+W]-g[i-W]; a[i]=u*u; b[i]=v*v; c[i]=u*v; }
+  const box=q=>{ const t=new Float32Array(n); for(let y=0;y<H;y++){ let s=0; const o=y*W; for(let x=0;x<5&&x<W;x++) s+=q[o+x]; for(let x=2;x<W-3;x++){ t[o+x]=s; s+=q[o+x+3]-q[o+x-2]; } } for(let x=0;x<W;x++){ let s=0; for(let y=0;y<5&&y<H;y++) s+=t[y*W+x]; for(let y=2;y<H-3;y++){ q[y*W+x]=s; s+=t[(y+3)*W+x]-t[(y-2)*W+x]; } } }; box(a); box(b); box(c);
+  let top=0; for(let y=edge;y<H-edge;y++) for(let x=edge;x<W-edge;x++){ const i=y*W+x, t=(a[i]+b[i])/2, s=t-Math.sqrt((a[i]-b[i])*(a[i]-b[i])/4+c[i]*c[i]); S[i]=s; if(s>top) top=s; }
+  const C=new Map(), th=Math.max(380,top*.012); for(let y=edge;y<H-edge;y++) for(let x=edge;x<W-edge;x++){ const i=y*W+x, s=S[i]; if(s<th||s<S[i-1]||s<=S[i+1]||s<S[i-W]||s<=S[i+W]||s<S[i-W-1]||s<S[i-W+1]||s<S[i+W-1]||s<S[i+W+1]) continue; const k=(y/cell|0)*4096+(x/cell|0); let q=C.get(k); if(!q) C.set(k,q=[]); q.push([s,x,y]); }
+  const out=[]; for(const q of C.values()){ q.sort((p,r)=>r[0]-p[0]); q.slice(0,4).forEach((p,i)=>out.push([p[0]/(1+i*1.5),p[1],p[2]])); } out.sort((p,r)=>r[0]-p[0]); return out.slice(0,max);
 }
+function imBlur(g,W,H){ const I=new Float64Array((W+1)*(H+1)), o=new Float32Array(W*H); for(let y=0;y<H;y++){ let s=0; for(let x=0;x<W;x++){ s+=g[y*W+x]; I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s; } } for(let y=0;y<H;y++){ const a=Math.max(0,y-2),b=Math.min(H,y+3); for(let x=0;x<W;x++){ const c=Math.max(0,x-2),d=Math.min(W,x+3); o[y*W+x]=(I[b*(W+1)+d]-I[a*(W+1)+d]-I[b*(W+1)+c]+I[a*(W+1)+c])/((b-a)*(d-c)); } } return o; }
+function imPrint(b,W,H,P,out,at){
+  if(!IM.pairs){ let s=12345; const r=()=>{ s=s*16807%2147483647; return s/2147483647; }, n=()=>{ for(;;){ const u=Math.sqrt(-2*Math.log(r()))*Math.cos(6.2832*r())*5.2; if(Math.abs(u)<=12) return Math.round(u); } }; IM.pairs=new Int8Array(1024); for(let i=0;i<1024;i++) IM.pairs[i]=n(); }
+  const q=IM.pairs; for(let k=0;k<P.length;k++){ const x=P[k][1],y=P[k][2]; for(let w=0;w<8;w++){ let v=0; for(let i=0;i<32;i++){ const o=(w*32+i)*4; let x0=x+q[o],y0=y+q[o+1],x1=x+q[o+2],y1=y+q[o+3]; x0=x0<0?0:x0>=W?W-1:x0; x1=x1<0?0:x1>=W?W-1:x1; y0=y0<0?0:y0>=H?H-1:y0; y1=y1<0?0:y1>=H?H-1:y1; if(b[y0*W+x0]<b[y1*W+x1]) v|=1<<i; } out[(at+k)*8+w]=v; } }
+}
+const bitN=v=>{ v=v-((v>>>1)&0x55555555); v=(v&0x33333333)+((v>>>2)&0x33333333); return (((v+(v>>>4))&0x0F0F0F0F)*0x01010101)>>>24; };
+/* a new photo: small copies, the points worth following */
+function imLoad(g,W,H,floor){ IM.g=g; IM.W=W; IM.H=H; IM.floor=!!floor; IM.mip=imMip(g,W,H); IM.vars=null; IM.last=null; const a=H/W; IM.pts=imCorners(g,W,H,90,Math.max(14,W/12|0),7).map(p=>[(p[1]+.5)/W-.5,-((p[2]+.5)/H-.5)*a]);
+  const cells=new Set(IM.pts.map(p=>((p[0]+.5)*4|0)+'.'+((p[1]/a+.5)*4|0))); return IM.pts.length>=22 && cells.size>=6; }
+/* the photo as it would look from other places: [size, slant] or [size, turn] */
+function imViews(){
+  const a=IM.H/IM.W, F=IM.floor, key=F&&IM.wide===1&&IM.w?'k':'u'; if(IM.vars && IM.vk===key) return IM.vars; const V=[], sizes=F?(key==='k'?[.84,1.05,1.3].map(k=>IM.w/(CP.h||eyeH())*250*k).map(s=>Math.max(30,Math.min(300,s))):[46,62,84,114,154,208]):[46,62,84,114,154,208,250], ang=F?[...Array(key==='k'?20:15)].map((_,i,A)=>i*6.2832/A.length):[0,.72,1.02];
+  const big=[], cap=F?(key==='k'?64:46):110; for(const s of sizes) for(const t of ang){ const M=F?[s*Math.cos(t),-s*Math.sin(t),-s*Math.sin(t),-s*Math.cos(t)]:[s*Math.cos(t),0,0,-s], bw=(Math.abs(M[0])+Math.abs(M[1])*a)/2, bh=(Math.abs(M[2])+Math.abs(M[3])*a)/2, W=Math.ceil(bw*2)+13,H=Math.ceil(bh*2)+13, det=M[0]*M[3]-M[1]*M[2]; if(bw*2<26) continue; let l=0; while(l<IM.mip.length-1 && IM.mip[l+1].W>=s*.95) l++; const m=IM.mip[l], g=new Float32Array(W*H);
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const X=x-W/2+.5,Y=y-H/2+.5, u=(M[3]*X-M[1]*Y)/det, v=(-M[2]*X+M[0]*Y)/det; g[y*W+x]=imPx(m,(u+.5)*m.W-.5,(-v/a+.5)*m.H-.5); }
+    const P=imCorners(g,W,H,cap*2,Math.max(9,s/9|0),5).filter(p=>{ const X=p[1]-W/2+.5,Y=p[2]-H/2+.5, u=(M[3]*X-M[1]*Y)/det, v=(-M[2]*X+M[0]*Y)/det; return Math.abs(u)<.49&&Math.abs(v)<a*.49; }).slice(0,cap); if(P.length<6) continue; const D=new Int32Array(P.length*8); imPrint(imBlur(g,W,H),W,H,P,D,0); V.push({s,t,D,P:P.map(p=>{ const X=p[1]-W/2+.5,Y=p[2]-H/2+.5; return [X,Y,(M[3]*X-M[1]*Y)/det,(-M[2]*X+M[0]*Y)/det]; })}); }
+  IM.vk=key; return IM.vars=V;
+}
+/* camera: pixel <-> ray in the room. Pose: [x,y,z of the middle, facing], in widths of the photo */
+function imCam(W,H){ const q=VM.q, x=q.x,y=q.y,z=q.z,w=q.w, R=[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]; return {W,H,f:Math.max(W,H)/2/LENS_HALF,R}; }
+const imRay=(K,x,y)=>{ const a=(x+.5-K.W/2)/K.f,b=-(y+.5-K.H/2)/K.f,R=K.R; return [R[0]*a+R[1]*b-R[2],R[3]*a+R[4]*b-R[5],R[6]*a+R[7]*b-R[8]]; };
+const imShow=(K,X,Y,Z)=>{ const R=K.R, c=-(R[2]*X+R[5]*Y+R[8]*Z); if(c<.02) return null; return [(R[0]*X+R[3]*Y+R[6]*Z)/c*K.f+K.W/2-.5, -(R[1]*X+R[4]*Y+R[7]*Z)/c*K.f+K.H/2-.5]; };
+const imAt=(K,p,u,v)=>{ const c=Math.cos(p[3]),s=Math.sin(p[3]); return IM.floor?imShow(K,p[0]+u*c-v*s,p[1],p[2]-u*s-v*c):imShow(K,p[0]+u*c,p[1]+v,p[2]-u*s); };
+/* slide pieces of the photo onto the picture, solve, repeat with a finer picture */
+function imFit(K,L,p0,rough){
+  let p=[...p0], res=null; const a=IM.H/IM.W, mid=imAt(K,p,0,0), e=imAt(K,p,0,IM.floor?-.5:.5); if(!mid||!e) return null; const size0=Math.max(8,Math.hypot(e[0]-mid[0],e[1]-mid[1])*2), plan=rough?[[90,9],[130,6],[240,4],[1e9,3],[1e9,2]]:[[200,6],[1e9,4],[1e9,2]];
+  for(const [cap,R] of plan){
+    let l=0; while(l<L.length-1 && size0/(1<<l)>cap) l++; const I=L[l], z=1<<l, M=[];
+    for(const [u,v] of IM.pts){ const c=imAt(K,p,u,v), cu=imAt(K,p,u+.01,v), cv=imAt(K,p,u,v+.01); if(!c||!cu||!cv) continue; const A=(cu[0]-c[0])*100/z,B=(cv[0]-c[0])*100/z,C=(cu[1]-c[1])*100/z,D=(cv[1]-c[1])*100/z, det=A*D-B*C, X=(c[0]+.5)/z-.5,Y=(c[1]+.5)/z-.5; if(Math.abs(det)<40||X<R+5||Y<R+5||X>I.W-R-6||Y>I.H-R-6) continue;
+      const per=Math.sqrt(Math.abs(det)); let ml=0; while(ml<IM.mip.length-1 && IM.mip[ml+1].W>=per*.9) ml++; const m=IM.mip[ml], T=new Float32Array(81); let s=0,ss=0,k=0; for(let j=-4;j<=4;j++) for(let i=-4;i<=4;i++){ const du=(D*i-B*j)/det,dv=(-C*i+A*j)/det, t=imPx(m,(u+du+.5)*m.W-.5,(-(v+dv)/a+.5)*m.H-.5); T[k++]=t; s+=t; ss+=t*t; } const tm=s/81, tv=ss-81*tm*tm; if(tv<81*9) continue; for(k=0;k<81;k++) T[k]-=tm;
+      // whole-pixel search, then a parabola for the rest
+      const X0=Math.round(X),Y0=Math.round(Y),fx=X-X0,fy=Y-Y0,N=2*R+1,Q=new Float32Array(N*N); let bq=-1,bi=0; const P=new Float32Array((N+8)*(N+8)); for(let j=0;j<N+8;j++) for(let i=0;i<N+8;i++) P[j*(N+8)+i]=imPx(I,X0+fx+i-R-4,Y0+fy+j-R-4);
+      for(let j=0;j<N;j++) for(let i=0;i<N;i++){ let d=0,g=0,gg=0,n=0; for(let y=0;y<9;y++){ let o=(j+y)*(N+8)+i; for(let x=0;x<9;x++){ const q=P[o++]; d+=q*T[n++]; g+=q; gg+=q*q; } } const V=gg-g*g/81, q=V>81*4?d/Math.sqrt(V*tv):0; Q[j*N+i]=q; if(q>bq){ bq=q; bi=j*N+i; } }
+      if(bq<.68) continue; const i=bi%N,j=bi/N|0; if(i===0||j===0||i===N-1||j===N-1) continue; const px=(q,r,t)=>{ const w=q-2*r+t; return w<-1e-6?.5*(q-t)/w:0; }, sx=px(Q[bi-1],Q[bi],Q[bi+1]), sy=px(Q[bi-N],Q[bi],Q[bi+N]); M.push([u,v,((X+i-R+sx)+.5)*z-.5,((Y+j-R+sy)+.5)*z-.5,bq]); }
+    if(M.length<9) return null;
+    const err=(P,m)=>{ const c=imAt(K,P,m[0],m[1]); return c?[c[0]-m[2],c[1]-m[3]]:[99,99]; }; let G=null;
+    for(let it=0;it<7;it++){ const E=M.map(m=>err(p,m)), D=E.map(e=>Math.hypot(e[0],e[1])), md=[...D].sort((x,y)=>x-y)[D.length>>1], w0=Math.max(.5*z,md*1.6); const N=new Float64Array(20), h=[1e-3,1e-3,1e-3,1e-3], J=h.map((d,q)=>{ const P=[...p]; P[q]+=d; return M.map((m,i)=>{ const e=err(P,m); return [(e[0]-E[i][0])/d,(e[1]-E[i][1])/d]; }); });
+      for(let i=0;i<M.length;i++){ const w=D[i]>w0*3?0:D[i]>w0?w0/D[i]:1; for(let r=0;r<4;r++){ for(let c=0;c<4;c++) N[r*5+c]+=w*(J[r][i][0]*J[c][i][0]+J[r][i][1]*J[c][i][1]); N[r*5+4]-=w*(J[r][i][0]*E[i][0]+J[r][i][1]*E[i][1]); } }
+      for(let r=0;r<4;r++) N[r*5+r]*=1.0005; for(let c=0;c<4;c++){ let b=c; for(let r=c+1;r<4;r++) if(Math.abs(N[r*5+c])>Math.abs(N[b*5+c])) b=r; if(Math.abs(N[b*5+c])<1e-9) return null; if(b!==c) for(let k=0;k<5;k++){ const t=N[c*5+k]; N[c*5+k]=N[b*5+k]; N[b*5+k]=t; } for(let r=0;r<4;r++) if(r!==c){ const f=N[r*5+c]/N[c*5+c]; for(let k=c;k<5;k++) N[r*5+k]-=f*N[c*5+k]; } }
+      const s=[0,1,2,3].map(r=>N[r*5+4]/N[r*6]); s[3]=clampN(s[3],-.35,.35); for(let r=0;r<4;r++) p[r]+=s[r]; G={md,n:D.filter(d=>d<w0*2).length}; if(Math.hypot(...s)<1e-5) break; }
+    if(!p.every(isFinite)) return null; const D=M.map(m=>{ const e=err(p,m); return Math.hypot(e[0],e[1]); }).sort((x,y)=>x-y), good=D.filter(d=>d<1.2*z+size0*.006).length, rms=Math.sqrt(D.slice(0,Math.ceil(D.length*.7)).reduce((s,d)=>s+d*d,0)/Math.ceil(D.length*.7)); res={p,n:good,of:IM.pts.length,all:M.length,rms,size:size0};
+  }
+  if(!res || res.n<Math.max(10,IM.pts.length*.28) || res.n<res.all*.6 || res.rms>1.1+size0*.006) return null; const c=Math.hypot(p[0],p[1],p[2]); if(c<.4||c>40) return null;
+  if(!IM.floor && Math.cos(p[3]-Math.atan2(-p[0],-p[2]))<.3) return null; return res;
+}
+/* not in sight a moment ago: look everywhere */
+function* imSearch(K,L){
+  const V=imViews(); if(!V.length) return null; let qs=[]; const F=IM.floor;
+  if(F){ const f=imRay(K,K.W/2-.5,K.H/2-.5); if(f[1]>-.12*Math.hypot(...f)) return null; const cx=f[0]/-f[1],cz=f[2]/-f[1],N=400,g=new Float32Array(N*N); for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const c=imShow(K,cx+(i-200)/250,-1,cz+(j-200)/250); g[j*N+i]=c&&c[0]>=0&&c[1]>=0&&c[0]<K.W&&c[1]<K.H?imPx(L[0],c[0],c[1]):127; } qs=[{g,W:N,H:N,to:(x,y)=>[cx+(x+.5-200)/250,-1,cz+(y+.5-200)/250]}]; }
+  else{ const R=K.R, ro=Math.atan2(R[3],R[4]), c=Math.cos(ro), s=Math.sin(ro); for(const z of [Math.max(K.W,K.H)/640,Math.max(K.W,K.H)/300]){ const W=Math.round(K.W/z),H=Math.round(K.H/z), l=L[Math.min(L.length-1,Math.max(0,Math.floor(Math.log2(z)+.3)))], k=K.W/l.W, g=new Float32Array(W*H), to=(x,y)=>{ const X=(x+.5-W/2)*z,Y=(y+.5-H/2)*z; return [X*c+Y*s+K.W/2-.5,-X*s+Y*c+K.H/2-.5]; }; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const q=to(x,y); g[y*W+x]=imPx(l,(q[0]+.5)/k-.5,(q[1]+.5)/k-.5); } qs.push({g,W,H,z,to}); } }
+  for(const q of qs){
+    yield; const P=imCorners(q.g,q.W,q.H,F?260:420,F?18:22,13); yield; const D=new Int32Array(P.length*8); imPrint(imBlur(q.g,q.W,q.H),q.W,q.H,P,D,0); const M=[];
+    for(let i=0;i<P.length;i++){ if(i%50===0) yield; let b=999,s=999,bv=null,bp=null; const d0=D[i*8],d1=D[i*8+1],d2=D[i*8+2],d3=D[i*8+3],d4=D[i*8+4],d5=D[i*8+5],d6=D[i*8+6],d7=D[i*8+7];
+      for(const v of V){ const E=v.D; for(let k=0,o=0;k<v.P.length;k++,o+=8){ let n=bitN(d0^E[o])+bitN(d1^E[o+1])+bitN(d2^E[o+2]); if(n>34) continue; n+=bitN(d3^E[o+3])+bitN(d4^E[o+4])+bitN(d5^E[o+5])+bitN(d6^E[o+6])+bitN(d7^E[o+7]); if(n<b){ const r=v.P[k]; if(bp&&Math.hypot(r[2]-bp[2],r[3]-bp[3])>.07) s=b; b=n; bv=v; bp=r; } else if(n<s && Math.hypot(v.P[k][2]-bp[2],v.P[k][3]-bp[3])>.07) s=n; } }
+      if(b<72 && b<s*.9) M.push([P[i][1]-bp[0],P[i][2]-bp[1],bv,b]); }
+    if(M.length<4) continue; const seeds=M.map(m=>{ let n=0,x=0,y=0,S=0; for(const o of M){ const near=Math.abs(Math.log(o[2].s/m[2].s))<.42 && (F?Math.abs(wrapA(o[2].t-m[2].t))<.5:Math.abs(o[2].t-m[2].t)<.8); if(near && Math.hypot(o[0]-m[0],o[1]-m[1])<m[2].s*.2){ const w=1-o[3]/110; n+=w; x+=o[0]*w; y+=o[1]*w; S+=Math.log(o[2].s)*w; } } return {n,x:x/n,y:y/n,s:Math.exp(S/n),t:m[2].t}; }).sort((a,b)=>b.n-a.n), tried=[];
+    for(const S of seeds){ if(S.n<1.5||tried.length>=5) break; if(tried.some(o=>Math.hypot(o.x-S.x,o.y-S.y)<S.s*.15&&Math.abs(o.t-S.t)<.1&&Math.abs(Math.log(o.s/S.s))<.15)) continue; tried.push(S); yield; const T=[];
+      if(F){ const c=q.to(S.x,S.y), k=250/S.s; T.push([c[0]*k,-k,c[2]*k,S.t]); } else{ const c=q.to(S.x,S.y), r=imRay(K,c[0],c[1]), R=K.R, dep=-(R[2]*r[0]+R[5]*r[1]+R[8]*r[2]), k=K.f/(S.s*q.z)/dep, C=[r[0]*k,r[1]*k,r[2]*k], v=Math.atan2(-C[0],-C[2]); for(const t of S.t?[S.t,-S.t]:[.25,-.25]) T.push([...C,v+t]); }
+      const R=[]; for(const p of T){ const o=imFit(K,L,p,true); if(o) R.push(o); yield; } R.sort((a,b)=>a.rms/a.n-b.rms/b.n); for(const q of R.slice(0,2)){ yield; const o=imSure(K,L,q); if(o) return o; } } }
+  return null;
+}
+/* the whole photo against the whole patch of picture, -1 to 1 */
+function imWhole(K,L,p){ const a=IM.H/IM.W, e=imAt(K,p,0,0), f=imAt(K,p,0,.3); if(!e||!f) return -1; const s=Math.hypot(f[0]-e[0],f[1]-e[1])/.3; let l=0; while(l<L.length-1 && s/(1<<l)>70) l++; const I=L[l], z=1<<l; let k=0; while(k<IM.mip.length-1 && IM.mip[k+1].W>=Math.max(20,s/z*.8)) k++; const m=IM.mip[k], N=34; let n=0,x=0,y=0,xx=0,yy=0,xy=0; for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const u=(i+.5)/N-.5,v=((j+.5)/N-.5)*a, c=imAt(K,p,u*.96,v*.96); if(!c||c[0]<0||c[1]<0||c[0]>K.W||c[1]>K.H) continue; const A=imPx(I,(c[0]+.5)/z-.5,(c[1]+.5)/z-.5), B=imPx(m,(u*.96+.5)*m.W-.5,(-v*.96/a+.5)*m.H-.5); n++; x+=A; y+=B; xx+=A*A; yy+=B*B; xy+=A*B; } return n<300?-1:(xy-x*y/n)/Math.sqrt((xx-x*x/n)*(yy-y*y/n)+1e-6); }
+/* a plain sign slanted left and slanted right looks almost alike: compare both, keep only a clear answer */
+function imSure(K,L,r){ const q=imWhole(K,L,r.p); r.q=q; if(q<.6) return null; if(IM.floor) return r; const v=Math.atan2(-r.p[0],-r.p[2]), t=wrapA(r.p[3]-v); let b=r, lone=true;
+  for(const s of [-t,-t*.6,t<0?.35:-.35]){ const o=imFit(K,L,[r.p[0],r.p[1],r.p[2],v+s],false); if(!o || Math.abs(wrapA(o.p[3]-r.p[3]))<.13) continue; o.q=imWhole(K,L,o.p); if(o.q>b.q){ lone=o.q-b.q>.012; b=o; } else if(b.q-o.q<.012 || (o.rms<b.rms*1.1&&b.q-o.q<.03)) lone=false; } b.vague=!lone; return b; }
+function* imSeek(g,W,H,guess,once){ const K=imCam(W,H), L=imMip(Float32Array.from(g),W,H); let r=null; yield; if(guess){ r=imFit(K,L,guess,false)||imFit(K,L,guess,true); if(r && imWhole(K,L,r.p)<.6) r=null; } return r||(guess&&once?null:yield* imSearch(K,L)); }
+function imLook(...a){ const j=imSeek(...a); for(;;){ const s=j.next(); if(s.done) return s.value; } }
+
+/* ---- the host's own picture: take it, size it, hand it round ---- */
+IM.code=''; IM.hist=[]; IM.box=.42; IM.vag=0; IM.miss=0; IM.calm=0; IM.job=null;
+const imHas=()=>!!IM.g && (S.isHost || IM.code===S.code);
+const imStage=()=>!imHas()?(S.isHost?'shoot':'wait'):CP.done?'done':IM.w?'find':S.isHost?(IM.floor?'find':IM.hist.length>=4?'base':'find'):'wait';
+function grabGray(){
+  const v=ROOM.src||$('#cam'), vw=v.videoWidth||v.width, vh=v.videoHeight||v.height; if(!vw || (v.readyState!=null&&v.readyState<2)) return null;
+  const k=Math.min(1,(PERF.lite?800:1100)/Math.max(vw,vh)), W=Math.round(vw*k), H=Math.round(vh*k); if(!CP.cv) CP.cv=document.createElement('canvas'); if(CP.cv.width!==W||CP.cv.height!==H||!CP.x){ CP.cv.width=W; CP.cv.height=H; CP.x=CP.cv.getContext('2d',{willReadFrequently:true}); }
+  let d; try{ CP.x.drawImage(v,0,0,W,H); d=CP.x.getImageData(0,0,W,H).data; }catch(e){ return null; } const g=CP.g&&CP.g.length===W*H?CP.g:(CP.g=new Uint8Array(W*H)); for(let i=0,j=0;j<g.length;i+=4,j++) g[j]=(d[i]*77+d[i+1]*151+d[i+2]*28)>>8; return {g,W,H,d,cover:Math.max(VW()/vw,VH()/vh)/k};
+}
+/* the frame on screen, as a square standing up or lying on the floor */
+function imFrame(W,H,cover){ const K=imCam(W,H), r=imRay(K,W/2-.5,H/2-.5), b=Math.min(VW(),VH())*IM.box/cover/K.f; if(IM.floor){ if(r[1]>-.25) return null; const t=1/-r[1], w=b*t; return {K,p:[r[0]*t/w,-1/w,r[2]*t/w,VM.yaw],w}; } if(Math.abs(r[1])>.8) return null; return {K,p:[r[0]/b,r[1]/b,r[2]/b,VM.yaw]}; }
+function imShoot(){
+  const G=grabGray(); if(!G || GYRO.spd>.5){ CP.say='cpStill'; return; } IM.W=IM.H=256; const F=imFrame(G.W,G.H,G.cover); if(!F){ CP.say=IM.floor?'cpLow':'imLevel'; return; }
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), im=x.createImageData(256,256); for(let j=0;j<256;j++) for(let i=0;i<256;i++){ const q=imAt(F.K,F.p,(i+.5)/256-.5,.5-(j+.5)/256), o=(j*256+i)*4; im.data[o+3]=255; if(!q||q[0]<0||q[1]<0||q[0]>G.W-2||q[1]>G.H-2) continue; const X=q[0]|0,Y=q[1]|0,u=q[0]-X,v=q[1]-Y,n=(Y*G.W+X)*4,m=n+G.W*4; for(let k=0;k<3;k++) im.data[o+k]=(G.d[n+k]*(1-u)+G.d[n+4+k]*u)*(1-v)+(G.d[m+k]*(1-u)+G.d[m+4+k]*u)*v; } x.putImageData(im,0,0);
+  imTake(c, IM.floor, IM.floor?F.w*eyeH():0, 0);
+}
+function imGrayOf(c){ const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data, g=new Float32Array(c.width*c.height); for(let i=0;i<g.length;i++) g[i]=(d[i*4]*77+d[i*4+1]*151+d[i*4+2]*28)/256; return g; }
+function imTake(c, floor, w, Y){
+  const ok=imLoad(imGrayOf(c),c.width,c.height,floor); if(!ok){ IM.g=null; CP.say='imPlain'; tone(300,200,.15,'triangle',.12); return coopPaintAlign(); }
+  IM.url=c.toDataURL('image/jpeg',.74); IM.id=Math.random().toString(36).slice(2,8); IM.w=w||0; IM.Y=Y||0; IM.code=S.code; IM.hist=[]; IM.parts=null; CP.say=''; CP.done=false; CP.hist=[]; for(const p of S.players.values()) p.rdy=false; S.ready=false; buzz(25); tone(900,1300,.08,'triangle',.12); if(IM.w) imSend(); coopPaintAlign();
+}
+function imSend(){ if(!S.isHost || !imHas() || !IM.w) return; const u=IM.url, N=7000, n=Math.ceil(u.length/N); for(let i=0;i<n;i++) net.send({t:'mimg',id:IM.id,i,n,d:u.slice(i*N,i*N+N),f:IM.floor?1:0,w:+IM.w.toFixed(4),y:+IM.Y.toFixed(3)});
+  try{ store.set('mimg',JSON.stringify({u,f:IM.floor?1:0,w:IM.w,y:IM.Y})); }catch(e){} }
+const imDecode=(u,cb)=>{ const im=new Image(); im.onload=()=>{ const a=Math.max(.5,Math.min(2,im.height/im.width)), c=document.createElement('canvas'); c.width=a>1.2?200:256; c.height=Math.round(c.width*a); c.getContext('2d').drawImage(im,0,0,c.width,c.height); cb(c); }; im.onerror=()=>{ CP.say='imBad'; coopPaintAlign(); }; im.src=u; };
+function imGot(d){                                // a guest receives the host's picture in pieces
+  if(S.isHost || (IM.id===d.id && IM.code===S.code && IM.g) || !(d.n>0&&d.n<=40) || !(d.i>=0&&d.i<d.n) || typeof d.d!=='string' || d.d.length>7000) return; if(!IM.parts || IM.parts.id!==d.id) IM.parts={id:d.id,a:[]}; IM.parts.a[d.i]=d.d; for(let i=0;i<d.n;i++) if(!IM.parts.a[i]) return; const u=IM.parts.a.join(''); IM.parts=null; if(!/^data:image\/jpeg;base64,[\w+/=]+$/.test(u)) return;
+  imDecode(u,c=>{ imLoad(imGrayOf(c),c.width,c.height,!!d.f); IM.url=u; IM.id=d.id; IM.code=S.code; IM.w=clampN(+d.w||.5,.03,12); IM.Y=clampN(+d.y||0,-1,8); IM.hist=[]; CP.hist=[]; CP.sig=''; if(S.coWay==='img' && S.started && S.phase!=='live' && !S.counting && !$('#coPanel').hidden){ S.ready=false; coopAlign(false); } });
+}
+function imKept(){ if(!S.isHost || IM.g) return; try{ const q=JSON.parse(store.get('mimg')||'null'); if(q && q.u && q.w>0) imDecode(q.u,c=>{ if(IM.g) return; if(!imLoad(imGrayOf(c),c.width,c.height,!!q.f)){ IM.g=null; return; } IM.url=q.u; IM.w=q.w; IM.Y=q.y||0; IM.code=S.code; IM.id=Math.random().toString(36).slice(2,8); imSend(); CP.sig=''; }); }catch(e){} }
+/* how big is it? the floor right under it tells how far away it is */
+function imBase(){
+  const p=floorAim(), H=IM.hist.slice(-5); if(!p){ CP.say='cpLow'; return; } const m=q=>{ const a=H.map(h=>h[q]).sort((a,b)=>a-b); return a[a.length>>1]; }, x=m(0),y=m(1),z=m(2); if(Math.abs(wrapA(Math.atan2(-p[0],-p[1])-Math.atan2(-x,-z)))>.3){ CP.say='imUnder'; return; }
+  const d=Math.hypot(...p); if(d>9){ CP.say='cpFar'; return; } const w=d/Math.hypot(x,z), Y=eyeH()+y*w; if(w<.05||w>12||Y<-.3||Y>7){ CP.say='imUnder'; return; } CP.say=''; IM.w=w; IM.Y=Y; IM.id=Math.random().toString(36).slice(2,8); imSend(); buzz(20); tone(760,1040,.07,'triangle',.12); CP.hist=H.slice(-3).map(h=>imFact(h)); CP.sig='';
+}
+const imFact=p=>({ m:[p[0]*IM.w,p[2]*IM.w], h:IM.floor?-p[1]*IM.w:IM.Y-p[1]*IM.w, off:p[3], t:now() });
+function imTick(t){
+  const open=!$('#coPanel').hidden && !(S.ready&&!S.coAgain);
+  if(!imHas() || (!S.isHost && !IM.w)){ if(!S.isHost && open && now()-IM.ask>3500){ IM.ask=now(); net.send({t:'mreq'}); } return; }
+  if(IM.job){ const t0=Date.now(), ms=open?18:6; let s; do s=IM.job.next(); while(!s.done && Date.now()-t0<ms); if(!s.done) return; IM.job=null; if(IM.jobId===IM.id && IM.jobWay===open) imSaw(s.value,open); return; }      // a slice per frame: the game never waits for it
+  if(GYRO.spd>.22){ IM.calm=now(); return; } if(now()-IM.calm<280) return; let guess=null, far=false; const M=S.me.pos;      // only a phone at rest gives picture and gyro of the same moment
+  if(!open){ if(!CP.done || !M) return; const c=rotXZ([-M.x,-M.z],S.coOff), d=Math.hypot(c[0],c[1]), b=Math.abs(wrapA(Math.atan2(-c[0],-c[1])-VM.yaw)); guess=[c[0]/IM.w,(IM.Y+FLOOR)/IM.w,c[1]/IM.w,S.coOff]; if(d>8 || b>Math.atan(VM.wt*VM.cam.aspect)*.9 || IM.miss>1){ far=true; guess=null; if(IM.floor && VM.v1.set(0,0,-1).applyQuaternion(VM.q).y>-.3) return; } }      // perhaps the player has walked: have a look round, seldom
+  else if(IM.last && now()-IM.lastT<1600) guess=IM.last;
+  const fresh=!open && far && IM.last && now()-IM.lastT<3000; if(fresh) guess=IM.last;      // found it again: confirm at once
+  if(t-CP.t<(open?(PERF.lite?420:200):fresh?250:far?(PERF.lite?6000:2200):PERF.lite?2200:900)) return; CP.t=t; const G=grabGray(); if(!G) return; IM.job=imSeek(G.g,G.W,G.H,guess,!open&&!fresh); IM.jobId=IM.id; IM.jobWay=open;
+}
+function imSaw(r, open){
+  if(!r){ IM.miss++; if(open && now()-CP.seen>1500){ CP.hist=[]; if(IM.hist.length<4) IM.hist=[]; } return; } IM.miss=0; if(r.vague){ IM.vag=now(); return; }
+  CP.seen=now(); IM.last=r.p; IM.lastT=now(); if(!IM.w){ IM.hist.push(r.p); if(IM.hist.length>12) IM.hist.shift(); if(IM.floor && IM.hist.length>=4){ const a=IM.hist.slice(-4).map(p=>-p[1]).sort((a,b)=>a-b); IM.w=eyeH()/a[2]; IM.Y=0; IM.id=Math.random().toString(36).slice(2,8); imSend(); } return; }
+  markSettle(imFact(r.p),open);
+}
+/* the frame to fill, drawn the way the square really lies */
+function imDraw(){
+  const e=$('#coBox'), on=S.coWay==='img' && !$('#coPanel').hidden && !(S.ready&&!S.coAgain), st=on?imStage():'', see=on&&st!=='shoot'&&IM.last&&now()-IM.lastT<700; $('#ar').classList.toggle('shoot',st==='shoot'); e.toggleAttribute('hidden',!(st==='shoot'||see)); if(e.hasAttribute('hidden')) return;
+  const v=ROOM.src||$('#cam'), vw=v.videoWidth||v.width||1280, vh=v.videoHeight||v.height||720, cover=Math.max(VW()/vw,VH()/vh); let K,p,a=1; if(see){ K=imCam(vw,vh); p=IM.last; a=IM.H/IM.W; } else{ const F=imFrame(vw,vh,cover); if(!F){ e.firstElementChild.setAttribute('points',''); return; } K=F.K; p=F.p; }
+  const P=[[-.5,.5],[.5,.5],[.5,-.5],[-.5,-.5]].map(([u,w])=>{ const q=imAt(K,p,u,w*a); return q?((q[0]+.5-vw/2)*cover+VW()/2).toFixed(1)+','+((q[1]+.5-vh/2)*cover+VH()/2).toFixed(1):''; }); e.classList.toggle('see',!!see); e.firstElementChild.setAttribute('points',P.includes('')?'':P.join(' '));
+}
+$('#imFile').onchange=e=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; $('#cam').play&&$('#cam').play().catch(()=>{}); if(!f || !S.isHost) return; const u=URL.createObjectURL(f); imDecode(u,c=>{ URL.revokeObjectURL(u); imTake(c,IM.floor,0,0); }); };
+$('#coImg').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(b){ IM.floor=b.dataset.f==='1'; CP.say=''; CP.sig=''; } });
+$('#imSize').oninput=e=>{ IM.box=+e.target.value/100; };
+function imNew(){ IM.g=null; IM.w=0; IM.id=''; IM.hist=[]; IM.last=null; CP.done=false; CP.hist=[]; CP.say=''; }
+
 function markTick(t){
   const open=!$('#coPanel').hidden && !(S.ready&&!S.coAgain), f=VM.v1.set(0,0,-1).applyQuaternion(VM.q); if(GYRO.spd>.55 || f.y>.05) return;      // a blurred or upward look is no use
   if(!open){ if(!CP.done || !S.me.pos) return; const m=rotXZ([-S.me.pos.x,-S.me.pos.z],S.coOff), d=Math.hypot(m[0],m[1]), low=Math.asin(clampN(f.y,-1,1)); if(low>-.42 && (d>4.5 || Math.abs(wrapA(Math.atan2(-m[0],-m[1])-VM.yaw))>Math.atan(VM.wt*VM.cam.aspect)+.1)) return; }
   if(t-CP.t<(open?(PERF.lite?420:260):PERF.lite?1500:700)) return; CP.t=t; const r=markLook(); if(!r){ if(open && now()-CP.seen>1500 && CP.hist.length){ CP.hist=[]; } return; }
-  CP.seen=now(); CP.hist.push(r); if(CP.hist.length>10) CP.hist.shift(); const L=CP.hist.filter(q=>r.t-q.t<4500), need=open?5:2; if(L.length<need) return;
+  CP.seen=now(); markSettle(r,open);
+}
+function markSettle(r, open){
+  CP.hist.push(r); if(CP.hist.length>10) CP.hist.shift(); const L=CP.hist.filter(q=>r.t-q.t<4500), need=open?5:2; if(L.length<need) return;
   const med=a=>{ a=[...a].sort((x,y)=>x-y); return a[a.length>>1]; }, N=L.slice(open?-7:-2), h=med(N.map(q=>q.h)); if(!(h>.45&&h<2.3)) return;
   // heights are averaged, so distance hangs on the tilt, which is steadier than the size in the picture
-  const H_=CP.done?CP.h+(h-CP.h)*(open?1:.25):h, off=N.reduce((s,q)=>s+wrapA(q.off-r.off),0)/N.length+r.off, P=N.map(q=>rotXZ([-q.c[0]*H_,-q.c[1]*H_],-q.off)), x=med(P.map(p=>p[0])), z=med(P.map(p=>p[1]));
+  const H_=CP.done?CP.h+(h-CP.h)*(open?1:.25):h, off=N.reduce((s,q)=>s+wrapA(q.off-r.off),0)/N.length+r.off, P=N.map(q=>q.m?rotXZ([-q.m[0],-q.m[1]],-q.off):rotXZ([-q.c[0]*H_,-q.c[1]*H_],-q.off)), x=med(P.map(p=>p[0])), z=med(P.map(p=>p[1]));
   if(Math.max(...P.map(p=>Math.hypot(p[0]-x,p[1]-z)))>.35) return; CP.h=H_; const o=S.me.pos;
   if(open || !o) placeSet({x,z},wrapA(off),H_); else{ const jump=Math.hypot(o.x-x,o.z-z), g=jump>.4?1:.5; placeSet({x:o.x+(x-o.x)*g,z:o.z+(z-o.z)*g},wrapA(S.coOff+wrapA(off-S.coOff)*g),H_); }
   if(!CP.done){ CP.done=true; buzz(25); tone(760,1180,.09,'triangle',.14); }
@@ -4076,7 +4236,7 @@ function markTick(t){
 function placeFrame(t, dt){
   if(!isCoop() || !S.started || !VM.ready || !VM.q || !VM.world) return; const k=Math.min(1,dt/1000*5), open=!$('#coPanel').hidden;
   for(const p of [S.me,...S.players.values()]) if(p.pos){ const s=p.ps||(p.ps={x:p.pos.x,z:p.pos.z}); s.x+=(p.pos.x-s.x)*k; s.z+=(p.pos.z-s.z)*k; }
-  if(S.coWay==='mark') markTick(t);
+  if(S.coWay==='mark') markTick(t); else if(S.coWay==='img') imTick(t); imDraw();
   if(S.me.pos && now()-CP.sent>2500){ CP.sent=now(); net.send({t:'pose',id:S.me.id,x:+S.me.pos.x.toFixed(2),z:+S.me.pos.z.toFixed(2),s:S.isHost&&S.coWay==='two'?+(CP.s||0).toFixed(2):0}); }
   // the two points, painted on the floor while lining up
   const show=open && S.coWay!=='quick' && (CP.A||CP.done); if(show && !CP.rings){ const T=VM.T, g=CP.rings=new T.Group(); for(const n of ['A','B']){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.lineWidth=9; x.strokeStyle='#FFC23D'; x.fillStyle='rgba(6,12,20,.55)'; x.beginPath(); x.arc(64,64,54,0,7); x.fill(); x.stroke(); x.fillStyle='#FFC23D'; x.font="700 70px 'Chakra Petch',sans-serif"; x.textAlign='center'; x.textBaseline='middle'; x.fillText(n,64,69); const m=new T.Mesh(new T.PlaneGeometry(.34,.34),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false})); m.rotation.order='YXZ'; m.rotation.x=-Math.PI/2; m.frustumCulled=false; m.renderOrder=2; g.add(m); } inRoom(g); VM.world.add(g); }
@@ -4087,24 +4247,26 @@ function placeFrame(t, dt){
     if(!e){ e=document.createElement('div'); e.className='mtag'; e.append(document.createElement('b'),document.createElement('i')); $('#fx').append(e); CP.tags.set(p.id,e); }
     const q=poseOf(p), M=poseOf(S.me), w=rotXZ([q.x-M.x,q.z-M.z],S.coOff), d=Math.hypot(w[0],w[1]), v=VM.v1.set(w[0],.22,w[1]).applyQuaternion(VM.qi.copy(VM.q).invert()); if(d<.35 || v.z>-.2){ e.hidden=true; continue; } const c=vmProject(v); if(c[0]<0||c[0]>VW()){ e.hidden=true; continue; }
     e.hidden=false; e.style.transform=`translate(${c[0].toFixed(1)}px,${clampN(c[1],HUDB+44,VH()-60).toFixed(1)}px)`; const s=p.name+'|'+d.toFixed(open?1:0); if(e.lab!==s){ e.lab=s; e.firstChild.textContent=p.name; e.lastChild.textContent=d.toFixed(open?1:0)+' m'; } e.classList.toggle('down',p.alive===false); }
-  if(open){ const s=[CP.say,!!CP.A,!!CP.B,CP.done,now()-CP.seen<1200,CP.hist.length>4].join(); if(s!==CP.sig){ CP.sig=s; coopPaintAlign(); } }
+  if(open){ const s=[CP.say,!!CP.A,!!CP.B,CP.done,now()-CP.seen<1200,CP.hist.length>4,S.coWay==='img'?imStage()+IM.id+IM.floor+(now()-IM.vag<1500):''].join(); if(s!==CP.sig){ CP.sig=s; coopPaintAlign(); } }
 }
 function placePaint(){
-  const w=S.coWay, b=$('#coReady'), alt=$('#coAlt'), two=w==='two', wait=S.ready&&!S.coAgain; let title='coTitle', hint='coHint', btn=null, a='';
+  const w=S.coWay, b=$('#coReady'), alt=$('#coAlt'), pic=w==='img', st=pic?imStage():'', two=w==='two', wait=S.ready&&!S.coAgain; let title='coTitle', hint='coHint', btn=null, a='';
   if(two){ title=CP.done?'cpOk':CP.A?'cpB':'cpA'; hint=CP.say||(CP.done?'cpOkHint':CP.A?(S.coAgain&&S.me.pos?'cpBAgain':'cpBHint'):S.isHost?'cpAHost':'cpAHint'); if(!CP.done) btn=CP.A?'cpSetB':'cpSetA'; a=CP.done&&!wait?'cpRedo':S.coAgain&&S.me.pos?'cpEnough':''; }
   else if(w==='mark'){ const see=now()-CP.seen<1200; title=CP.done?'cpOk':'cpMark'; hint=CP.done?'cpMarkOk':see?'cpHold':'cpMarkHint'; a=CP.done?'':S.coAgain&&S.me.pos?'cpEnough':'cpPrint'; if(!CP.done) btn=see?'cpHoldB':'cpFind'; }
-  $('#coPanel').querySelector('b').textContent=T(title); const p=$('#coPanel').querySelector('p'); p.textContent=T(hint); p.classList.toggle('bad',!!CP.say); if(w==='mark'&&!CP.done||two&&!CP.done) $('#coCount').textContent=''; alt.hidden=!a; alt.dataset.a=a; if(a) alt.textContent=T(a);
+  else if(pic){ const see=now()-CP.seen<1200; title=CP.done?'cpOk':{shoot:'imTitle',wait:'imWait',find:'imFindT',base:'imBaseT'}[st]; hint=CP.say||(CP.done?(S.isHost&&!IM.floor?'imSized':'imOkHint'):st==='shoot'?(IM.floor?'imShotF':'imShotW'):st==='wait'?'imWaitH':st==='base'?'imBaseH':now()-IM.vag<1500?'imSide':see?'cpHold':'imFindH'); btn=CP.done?null:{shoot:'imGo',wait:'cpFind',find:see?'cpHoldB':'cpFind',base:'imBaseB'}[st]; a=S.coAgain?(S.me.pos?'cpEnough':''):S.isHost&&!wait?(st==='shoot'?'imPick':'imNew'):''; if(!CP.done) $('#coCount').textContent=''; }
+  { const q=$('#coImg'), sh=pic&&st==='shoot'&&!S.coAgain, th=pic&&imHas()&&IM.url&&!CP.done; q.hidden=!(sh||th); $('#imRow').hidden=!sh; $('#imThumb').hidden=!th; if(th && $('#imThumb').dataset.i!==IM.id){ $('#imThumb').dataset.i=IM.id; $('#imThumb').src=IM.url; } q.querySelectorAll('[data-f]').forEach(x=>{ x.setAttribute('aria-pressed',String((x.dataset.f==='1')===IM.floor)); x.textContent=T(x.dataset.f==='1'?'imFloor':'imWall'); }); $('#coPanel').classList.toggle('side',sh); }
+  $('#coPanel').querySelector('b').textContent=T(title); const p=$('#coPanel').querySelector('p'); p.textContent=hint==='imSized'?T(hint,Math.round(IM.w*100),Math.hypot(S.me.pos.x,S.me.pos.z).toFixed(1)):T(hint); p.classList.toggle('bad',!!CP.say); if(w==='mark'&&!CP.done||two&&!CP.done) $('#coCount').textContent=''; alt.hidden=!a; alt.dataset.a=a; if(a) alt.textContent=T(a);
   { const W=$('#coWays'); W.hidden=!S.isHost||S.coAgain||S.phase==='live'; if(!W.hidden){ W.innerHTML=WAYS.map(k=>`<button class="mini" data-y="${k}" aria-pressed="${k===w}">${T('way_'+k)}</button>`).join(''); } }
   if(wait){ const late=othersOf().filter(q=>!q.rdy), n=late.map(q=>q.name+(q.gone?' ('+T('offline')+')':'')).join(', '); p.classList.remove('bad'); p.textContent=late.length?T('coWaitFor',n):T('coAllIn'); }
-  if(btn && !wait){ b.textContent=T(btn); b.disabled=w==='mark'; }
+  if(btn && !wait){ b.textContent=T(btn); b.disabled=w==='mark'||(pic&&(st==='find'||st==='wait')); }
 }
-$('#coAlt').onclick=()=>{ const a=$('#coAlt').dataset.a; if(a==='cpPrint') return void window.open('marker.pdf','_blank'); if(a==='cpEnough'){ CP.done=true; return coopShut(); } if(a==='cpRedo'){ CP.A=CP.B=null; CP.done=false; CP.say=''; } coopPaintAlign(); };
+$('#coAlt').onclick=()=>{ const a=$('#coAlt').dataset.a; if(a==='cpPrint') return void window.open('marker.pdf','_blank'); if(a==='imPick') return $('#imFile').click(); if(a==='imNew'){ imNew(); return coopPaintAlign(); } if(a==='cpEnough'){ CP.done=true; return coopShut(); } if(a==='cpRedo'){ CP.A=CP.B=null; CP.done=false; CP.say=''; } coopPaintAlign(); };
 
 /* ---- agreeing on a direction ---- */
 function coopAlign(again){
   if(!again){ $('#banner').classList.remove('on'); $('#banner').style.opacity=''; }      // LOADING off the crosshair: it is needed to line up
   if(again && S.phase!=='live'){ $('#pills').hidden=true; $('#btnMenu').setAttribute('aria-expanded','false'); if(S.ready) return; again=false; }      // still lining up: this is that same step
-  S.coAgain=!!again; CP.A=CP.B=null; CP.done=false; CP.say=''; CP.hist=[]; CP.sig=''; $('#coPanel').hidden=false; $('#ar').classList.add('aligning'); $('#pills').hidden=true; $('#btnMenu').setAttribute('aria-expanded','false');
+  S.coAgain=!!again; CP.A=CP.B=null; CP.done=false; CP.say=''; CP.hist=[]; CP.sig=''; $('#coPanel').hidden=false; if(S.coWay==='img') imKept(); $('#ar').classList.add('aligning'); $('#pills').hidden=true; $('#btnMenu').setAttribute('aria-expanded','false');
   coopPaintAlign();
 }
 function coopPaintAlign(){
@@ -4114,10 +4276,11 @@ function coopPaintAlign(){
   b.textContent = !wait ? T(S.coAgain?'coSet':'ready') : (S.isHost ? T('startNow') : T('waitReady'));
   b.disabled = wait && !S.isHost; placePaint();
 }
-function coopShut(){ $('#coPanel').hidden=true; $('#ar').classList.remove('aligning'); }
+function coopShut(){ $('#coPanel').hidden=true; $('#ar').classList.remove('aligning','shoot'); $('#coBox').setAttribute('hidden',''); }
 $('#coReady').onclick = ()=>{
   if(S.ready && !S.coAgain){ if(S.isHost){ net.send({t:'go'}); beginCountdown(); } return; }
   if(S.coWay==='two' && !CP.done){ placeStep(); return coopPaintAlign(); } if(S.coWay==='mark' && !CP.done) return;
+  if(S.coWay==='img' && !CP.done){ const s=imStage(); if(s==='shoot'){ CP.say=''; imShoot(); } else if(s==='base') imBase(); return coopPaintAlign(); }
   if(S.coWay==='quick') placeSet(null,VM.yaw||0); buzz(20);
   if(S.coAgain) return coopShut();
   S.ready=true; net.send({t:'ready', id:S.me.id});
